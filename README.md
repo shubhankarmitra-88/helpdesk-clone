@@ -11,6 +11,13 @@ npm test           # Vitest, Node 24+
 npm run build
 ```
 
+## API conventions
+
+- Every route is wrapped in `handle()` (`src/server/http.ts`): adds an `x-request-id`, logs one JSON line per request, and returns errors as `{ "error": { "code", "message", "fields?", "requestId" } }`.
+- Throw `AppError(code, message)` from `src/server/errors.ts` for expected failures. Unknown errors become a generic 500; details go to the log only.
+- `GET /api/health` returns 200 when the database answers and 503 when it does not (use it as the deploy readiness check).
+- Log level comes from `LOG_LEVEL`. Secrets (`password`, `token`, `authorization`, `cookie`) are redacted. Never log ticket text.
+
 ## Database (local)
 
 Needs Docker. Postgres 17 runs on `127.0.0.1:5432`.
