@@ -3,17 +3,23 @@ import { EnvError, parseEnv } from "@/server/env";
 
 describe("parseEnv", () => {
   it("applies defaults when nothing is set", () => {
-    expect(parseEnv({})).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined });
+    expect(parseEnv({})).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined, DATABASE_URL: undefined });
   });
 
   it("accepts valid values", () => {
     const env = parseEnv({ NODE_ENV: "production", LOG_LEVEL: "debug", APP_URL: "https://helpdesk.example.com" });
-    expect(env).toEqual({ NODE_ENV: "production", LOG_LEVEL: "debug", APP_URL: "https://helpdesk.example.com" });
+    expect(env).toEqual({ NODE_ENV: "production", LOG_LEVEL: "debug", APP_URL: "https://helpdesk.example.com", DATABASE_URL: undefined });
   });
 
   it("treats empty strings as unset", () => {
     const env = parseEnv({ NODE_ENV: "", LOG_LEVEL: "", APP_URL: "" });
-    expect(env).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined });
+    expect(env).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined, DATABASE_URL: undefined });
+  });
+
+  it("accepts a postgres URL and rejects other schemes", () => {
+    expect(parseEnv({ DATABASE_URL: "postgresql://u:p@localhost:5432/db" }).DATABASE_URL).toBe("postgresql://u:p@localhost:5432/db");
+    expect(parseEnv({ DATABASE_URL: "postgres://u:p@localhost:5432/db" }).DATABASE_URL).toBe("postgres://u:p@localhost:5432/db");
+    expect(() => parseEnv({ DATABASE_URL: "mysql://u:p@localhost/db" })).toThrow(/DATABASE_URL/);
   });
 
   it("ignores variables that are not in the schema", () => {

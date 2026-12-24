@@ -10,6 +10,8 @@ const schema = z.object({
     z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   ),
   APP_URL: z.preprocess(blankIsUnset, z.url().optional()),
+  // Required by the database layer (src/server/db.ts), checked there on first use.
+  DATABASE_URL: z.preprocess(blankIsUnset, z.url({ protocol: /^postgres(ql)?$/ }).optional()),
 });
 
 export type Env = z.infer<typeof schema>;
