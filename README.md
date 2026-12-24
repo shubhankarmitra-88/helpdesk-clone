@@ -7,6 +7,6 @@ npm install
 npm run dev        # http://localhost:3000  (token preview at /design)
 npm run lint
 npm run typecheck
-npm test           # Node built-in test runner, Node 24+
+npm test           # Vitest, Node 24+
 npm run build
 ```
