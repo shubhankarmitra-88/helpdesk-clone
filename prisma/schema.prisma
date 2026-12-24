@@ -1,0 +1,51 @@
+// Prisma 7: the connection URL lives in prisma.config.ts, not here.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  REQUESTER
+  APPROVER
+  RESOLVER
+  LEAD
+  ADMIN
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  roles     Role[]   @default([REQUESTER])
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  managerId String?
+  manager   User?    @relation("Reporting", fields: [managerId], references: [id], onDelete: SetNull)
+  reports   User[]   @relation("Reporting")
+
+  groupId   String?
+  group     Group?   @relation("GroupMembers", fields: [groupId], references: [id], onDelete: SetNull)
+  ledGroups Group[]  @relation("GroupLead")
+
+  @@index([managerId])
+  @@index([groupId])
+}
+
+model Group {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  leadId    String?
+  lead      User?    @relation("GroupLead", fields: [leadId], references: [id], onDelete: SetNull)
+  members   User[]   @relation("GroupMembers")
+
+  @@index([leadId])
+}
