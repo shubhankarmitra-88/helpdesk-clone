@@ -9,6 +9,8 @@ npm run lint
 npm run typecheck
 npm test           # Vitest, Node 24+
 npm run build
+npm run smoke      # starts the built app and sends real requests (needs the database; run after build)
+npm run check:lock # lockfile works with the newest npm (npm 11 can drop entries that npm 12 needs)
 ```
 
 ## API conventions
@@ -17,6 +19,16 @@ npm run build
 - Throw `AppError(code, message)` from `src/server/errors.ts` for expected failures. Unknown errors become a generic 500; details go to the log only.
 - `GET /api/health` returns 200 when the database answers and 503 when it does not (use it as the deploy readiness check).
 - Log level comes from `LOG_LEVEL`. Secrets (`password`, `token`, `authorization`, `cookie`) are redacted. Never log ticket text.
+
+## Sign-in
+
+Google sign-in through Auth.js v5. Only accounts on `ALLOWED_EMAIL_DOMAIN` (default `digit88.com`) are let in. The account must have a verified email and the Workspace hosted-domain claim. A user row is created with the REQUESTER role on first sign-in. A deactivated user (`active = false`) is refused.
+
+- The session cookie holds only the user id. Roles are read from the database on every request, so a deactivated user or a role change takes effect immediately.
+- `proxy.ts` is a first, optimistic check (signed-out pages go to `/login`, signed-out API calls get 401). It is **not** a security boundary.
+- **Every page and API route must check the user itself** with `requireUser()` / `getCurrentUser()` (`src/server/auth/current-user.ts`). A layout cannot protect its pages, because Next.js renders them separately. `src/server/auth/guards.test.ts` fails when a page or route forgets.
+- Local development without Google: set `ENABLE_DEMO_LOGIN=yes` in `.env.local`, run `npm run db:seed`, and pick a demo user on `/login`. The app refuses to start with this flag when `NODE_ENV=production`.
+- Production needs `AUTH_SECRET` and `AUTH_URL`. Google credentials are added in `.env.local` (never committed).
 
 ## Database (local)
 

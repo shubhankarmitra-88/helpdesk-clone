@@ -1,7 +1,8 @@
-import { Bell, Home, Plus } from "lucide-react";
+import { Bell, Home, LogOut, Plus } from "lucide-react";
 import Link from "next/link";
+import { signOutAction } from "@/app/(app)/actions";
 
-export function Sidebar() {
+export function Sidebar({ userName }: { userName: string }) {
   return (
     <aside className="fixed inset-y-0 left-0 flex w-[var(--sidebar-width)] flex-col bg-sidebar p-3.5 text-topbar-foreground">
       <div className="px-1 pb-4 pt-1 font-display text-[15px] font-bold text-white">Helpdesk</div>
@@ -18,7 +19,12 @@ export function Sidebar() {
       </nav>
       <div className="mt-auto flex items-center gap-3 border-t border-white/10 pt-3 text-sm">
         <Bell size={16} />
-        <span>User name</span>
+        <span className="min-w-0 flex-1 truncate">{userName}</span>
+        <form action={signOutAction}>
+          <button type="submit" aria-label="Sign out" title="Sign out" className="rounded p-1 hover:bg-white/10">
+            <LogOut size={16} />
+          </button>
+        </form>
       </div>
     </aside>
   );

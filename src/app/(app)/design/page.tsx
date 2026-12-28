@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { requireUser } from "@/server/auth/current-user";
 
 const swatches = [
   ["background", "bg-background"], ["card", "bg-card"], ["primary", "bg-primary"], ["orange-deep", "bg-orange-deep"],
@@ -8,7 +9,8 @@ const swatches = [
   ["pill-purple", "bg-pill-purple"], ["pill-green", "bg-pill-green"], ["pill-red", "bg-pill-red"], ["pill-yellow", "bg-pill-yellow"],
 ];
 
-export default function DesignPage() {
+export default async function DesignPage() {
+  await requireUser(); // every page checks the user itself (the layout is not a guard)
   return (
     <div className="space-y-8">
       <h1 className="text-[25px] font-bold">Design tokens</h1>

@@ -3,7 +3,7 @@ import { z } from "zod";
 // Empty strings (for example `APP_URL=` in a .env file) count as "not set".
 const blankIsUnset = (value: unknown) => (value === "" ? undefined : value);
 
-const schema = z.object({
+const baseSchema = z.object({
   NODE_ENV: z.preprocess(blankIsUnset, z.enum(["development", "test", "production"]).default("development")),
   LOG_LEVEL: z.preprocess(
     blankIsUnset,
@@ -12,6 +12,35 @@ const schema = z.object({
   APP_URL: z.preprocess(blankIsUnset, z.url().optional()),
   // Required by the database layer (src/server/db.ts), checked there on first use.
   DATABASE_URL: z.preprocess(blankIsUnset, z.url({ protocol: /^postgres(ql)?$/ }).optional()),
+
+  // Sign-in (src/auth.ts). AUTH_SECRET signs the session cookie: 32+ characters.
+  AUTH_SECRET: z.preprocess(blankIsUnset, z.string().min(32, "must be at least 32 characters").optional()),
+  // Public base URL of the app. Auth.js reads it itself; production refuses to start without it,
+  // because trusting the Host header would let an attacker steer sign-in redirects.
+  AUTH_URL: z.preprocess(blankIsUnset, z.url().optional()),
+  AUTH_GOOGLE_ID: z.preprocess(blankIsUnset, z.string().optional()),
+  AUTH_GOOGLE_SECRET: z.preprocess(blankIsUnset, z.string().optional()),
+  // Only addresses on this domain may sign in. Lowercase host name, no "@".
+  ALLOWED_EMAIL_DOMAIN: z.preprocess(
+    (v) => (v === "" ? undefined : typeof v === "string" ? v.trim().toLowerCase() : v),
+    z.string().regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/, "must be a domain like example.com").default("digit88.com"),
+  ),
+  // Dev-only shortcut that signs in as a seeded demo user. Exactly "yes" turns it on.
+  ENABLE_DEMO_LOGIN: z.preprocess(blankIsUnset, z.enum(["yes"]).optional()),
+});
+
+const schema = baseSchema.superRefine((env, ctx) => {
+  if (env.NODE_ENV === "production") {
+    if (!env.AUTH_SECRET) {
+      ctx.addIssue({ code: "custom", path: ["AUTH_SECRET"], message: "is required when NODE_ENV=production" });
+    }
+    if (!env.AUTH_URL) {
+      ctx.addIssue({ code: "custom", path: ["AUTH_URL"], message: "is required when NODE_ENV=production" });
+    }
+    if (env.ENABLE_DEMO_LOGIN) {
+      ctx.addIssue({ code: "custom", path: ["ENABLE_DEMO_LOGIN"], message: "must not be set when NODE_ENV=production" });
+    }
+  }
 });
 
 export type Env = z.infer<typeof schema>;
