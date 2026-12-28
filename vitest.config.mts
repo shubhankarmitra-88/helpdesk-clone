@@ -7,6 +7,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Integration tests share one database, so run test files one at a time.
+    fileParallelism: false,
     include: ["src/**/*.test.{ts,tsx}"],
   },
 });
