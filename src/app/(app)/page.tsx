@@ -1,7 +1,27 @@
+import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/server/auth/current-user";
 
-export default async function Home() {
+export default function Home() {
+  // The page waits for the session inside its own boundary, so navigation shows the skeleton at once.
+  return (
+    <Suspense fallback={<HomeSkeleton />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div aria-busy="true" className="animate-pulse space-y-3">
+      <div className="h-7 w-64 rounded bg-secondary" />
+      <div className="h-4 w-96 max-w-full rounded bg-secondary" />
+      <div className="mt-6 h-16 rounded-lg bg-secondary" />
+    </div>
+  );
+}
+
+async function HomeContent() {
   // Every page checks the user itself. The layout is not a guard: Next.js renders layout and page separately.
   const user = await requireUser();
   return (

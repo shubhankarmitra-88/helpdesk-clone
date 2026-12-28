@@ -43,4 +43,5 @@ jobs:
       - run: npm run db:deploy
       - run: npm test
       - run: npm run build
+      - run: npm run check:shell
       - run: npm run smoke

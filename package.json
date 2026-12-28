@@ -12,6 +12,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
+    "check:shell": "node scripts/check-shell.mjs",
     "check:lock": "npx --yes npm@latest ci --dry-run --ignore-scripts",
     "test": "vitest run",
     "test:db": "TEST_DATABASE_URL=postgresql://helpdesk:helpdesk@localhost:5432/helpdesk_test vitest run",

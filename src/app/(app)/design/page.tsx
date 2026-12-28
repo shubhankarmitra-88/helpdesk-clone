@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/server/auth/current-user";
@@ -9,11 +10,21 @@ const swatches = [
   ["pill-purple", "bg-pill-purple"], ["pill-green", "bg-pill-green"], ["pill-red", "bg-pill-red"], ["pill-yellow", "bg-pill-yellow"],
 ];
 
-export default async function DesignPage() {
-  await requireUser(); // every page checks the user itself (the layout is not a guard)
+export default function DesignPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-[25px] font-bold">Design tokens</h1>
+      <Suspense fallback={<div aria-busy="true" className="h-64 animate-pulse rounded-lg bg-secondary" />}>
+        <DesignContent />
+      </Suspense>
+    </div>
+  );
+}
+
+async function DesignContent() {
+  await requireUser(); // every page checks the user itself (the layout is not a guard)
+  return (
+    <>
       <section>
         <h2 className="label-mono mb-3 text-orange-deep">Colors</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
@@ -46,6 +57,6 @@ export default async function DesignPage() {
           <Badge tone="purple">Being worked on</Badge>
         </div>
       </section>
-    </div>
+    </>
   );
 }

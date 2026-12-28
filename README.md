@@ -9,6 +9,7 @@ npm run lint
 npm run typecheck
 npm test           # Vitest, Node 24+
 npm run build
+npm run check:shell # the built static shell of each page contains the app frame (run after build)
 npm run smoke      # starts the built app and sends real requests (needs the database; run after build)
 npm run check:lock # lockfile works with the newest npm (npm 11 can drop entries that npm 12 needs)
 ```
@@ -26,6 +27,7 @@ Google sign-in through Auth.js v5. Only accounts on `ALLOWED_EMAIL_DOMAIN` (defa
 
 - The session cookie holds only the user id. Roles are read from the database on every request, so a deactivated user or a role change takes effect immediately.
 - `proxy.ts` is a first, optimistic check (signed-out pages go to `/login`, signed-out API calls get 401). It is **not** a security boundary.
+- **Static shell.** The layout is static (sidebar frame, navigation). Each page wraps its request-time work in its own `<Suspense>` with a skeleton, so navigation is instant. Next.js fails the build if a page reads the session outside a boundary, and `npm run check:shell` fails if the shell loses the app frame.
 - **Every page and API route must check the user itself** with `requireUser()` / `getCurrentUser()` (`src/server/auth/current-user.ts`). A layout cannot protect its pages, because Next.js renders them separately. `src/server/auth/guards.test.ts` fails when a page or route forgets.
 - Local development without Google: set `ENABLE_DEMO_LOGIN=yes` in `.env.local`, run `npm run db:seed`, and pick a demo user on `/login`. The app refuses to start with this flag when `NODE_ENV=production`.
 - Production needs `AUTH_SECRET` and `AUTH_URL`. Google credentials are added in `.env.local` (never committed).
