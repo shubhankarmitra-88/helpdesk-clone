@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AppError } from "@/server/errors";
 import {
-  assertCan, can, GLOBAL_ACTIONS, TICKET_ACTIONS,
+  assertCan, can, GLOBAL_ACTIONS, isAssignable, TICKET_ACTIONS,
   type Action, type GlobalAction, type PolicyTicket, type PolicyUser, type TicketAction,
 } from "@/server/auth/policy";
 import { TICKET_STATUSES, type TicketStatus } from "@/server/workflow/status";
@@ -53,7 +53,7 @@ type Expect = Record<TicketAction, Person[]>;
 const waiting: Expect = {
   "ticket:view": VIEW_UNROUTED, "ticket:edit": OWNERS, "ticket:withdraw": OWNERS,
   "ticket:approve": APPROVERS, "ticket:reject": APPROVERS, "ticket:request_changes": APPROVERS,
-  "ticket:assign": NO_ONE, "ticket:reassign": NO_ONE, "ticket:change_status": NO_ONE,
+  "ticket:assign": NO_ONE, "ticket:reassign": NO_ONE, "ticket:change_status": NO_ONE, "ticket:close": NO_ONE,
   "ticket:change_priority": OWNERS, "ticket:nudge": NUDGERS, "ticket:escalate": OWNERS,
   "comment:create_public": TALK_UNROUTED, "comment:create_internal": NO_ONE, "comment:view_internal": ["admin"],
 };
@@ -62,12 +62,13 @@ const approvedNotRouted: Expect = { ...needsChanges, "ticket:edit": NO_ONE }; //
 const pending: Expect = {
   "ticket:view": VIEW_ROUTED, "ticket:edit": OWNERS, "ticket:withdraw": OWNERS,
   "ticket:approve": NO_ONE, "ticket:reject": NO_ONE, "ticket:request_changes": NO_ONE,
-  "ticket:assign": STAFF, "ticket:reassign": LEADS, "ticket:change_status": STAFF,
+  "ticket:assign": STAFF, "ticket:reassign": LEADS, "ticket:change_status": STAFF, "ticket:close": NO_ONE,
   "ticket:change_priority": [...OWNERS, ...STAFF], "ticket:nudge": NUDGERS, "ticket:escalate": OWNERS,
   "comment:create_public": TALK_ROUTED, "comment:create_internal": STAFF, "comment:view_internal": [...STAFF, "admin"],
 };
 const inProgress: Expect = { ...pending, "ticket:edit": NO_ONE }; // work started: editing closes
 const finished: Expect = { ...inProgress, "ticket:withdraw": NO_ONE, "ticket:change_priority": NO_ONE, "ticket:nudge": NO_ONE, "ticket:escalate": NO_ONE };
+const resolved: Expect = { ...finished, "ticket:close": OWNERS }; // only a RESOLVED ticket can be closed, and only by the requester
 const closedNotRouted: Expect = {
   ...waiting, "ticket:edit": NO_ONE, "ticket:withdraw": NO_ONE, "ticket:approve": NO_ONE, "ticket:reject": NO_ONE,
   "ticket:request_changes": NO_ONE, "ticket:change_priority": NO_ONE, "ticket:nudge": NO_ONE, "ticket:escalate": NO_ONE,
@@ -80,7 +81,7 @@ const scenarios: { name: string; status: TicketStatus; routed: boolean; expected
   { name: "pending assignment", status: "PENDING_ASSIGNMENT", routed: true, expected: pending },
   { name: "assigned", status: "ASSIGNED", routed: true, expected: inProgress },
   { name: "being worked on", status: "BEING_WORKED_ON", routed: true, expected: inProgress },
-  { name: "resolved", status: "RESOLVED", routed: true, expected: finished },
+  { name: "resolved", status: "RESOLVED", routed: true, expected: resolved },
   { name: "done", status: "DONE", routed: true, expected: finished },
   { name: "withdrawn after routing", status: "WITHDRAWN", routed: true, expected: finished },
   { name: "withdrawn before routing", status: "WITHDRAWN", routed: false, expected: closedNotRouted },
@@ -180,6 +181,26 @@ describe("special cases", () => {
     expect(can(people.admin, "constructor" as unknown as GlobalAction)).toBe(false);
     expect(can(people.admin, "toString" as unknown as GlobalAction)).toBe(false);
     expect((can as (u: PolicyUser, a: Action, t?: PolicyTicket) => boolean)(people.owner, "ticket:view")).toBe(false);
+  });
+});
+
+describe("isAssignable (who may receive a ticket)", () => {
+  const routed = ticket("PENDING_ASSIGNMENT", true);
+  it("is true for resolvers and leads of the ticket's own group", () => {
+    for (const p of ["staff", "lead", "leadOnly"] as const) expect(isAssignable(people[p], routed), p).toBe(true);
+  });
+
+  it("is false for everyone else: other groups, requesters, approvers, admin, people with no role", () => {
+    for (const p of ["staffOther", "leadOther", "owner", "approver", "delegate", "watcher", "admin", "noRoles", "other"] as const) expect(isAssignable(people[p], routed), p).toBe(false);
+  });
+
+  it("is false for an inactive user and for a user without a group", () => {
+    expect(isAssignable({ ...people.staff, active: false }, routed)).toBe(false);
+    expect(isAssignable({ id: "r", roles: ["RESOLVER"], groupId: null }, routed)).toBe(false);
+  });
+
+  it("does not depend on the ticket being routed yet", () => {
+    expect(isAssignable(people.staff, ticket("WAITING_FOR_APPROVAL", false))).toBe(true);
   });
 });
 

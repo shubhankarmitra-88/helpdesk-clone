@@ -31,9 +31,11 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   return proto === Object.prototype || proto === null;
 };
 
-const countCharacters = (s: string): number => {
+export const hasForbiddenControlCharacters = (s: string): boolean => FORBIDDEN_CONTROL.test(s);
+
+export const countCharacters = (s: string): number => {
   let n = 0;
-  for (const _ of s) n++; // iterates code points, so an emoji counts once
+  for (let i = 0; i < s.length; n++) i += (s.codePointAt(i) ?? 0) > 0xffff ? 2 : 1; // a code point above 0xFFFF takes two UTF-16 units, so an emoji counts once
   return n;
 };
 

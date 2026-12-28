@@ -189,6 +189,10 @@ model Ticket {
 /// Append-only history of a ticket. A trigger in the database rejects UPDATE and DELETE (migration add_tickets).
 model AuditEvent {
   id         String         @id @default(uuid())
+  /// The order of the history. Assigned by the database when the row is written, so it does not depend on any
+  /// server's clock. Always sort a ticket's history by seq, never by createdAt.
+  /// It is a BigInt: JSON.stringify cannot write one, so an API must send it as a string or a number.
+  seq        BigInt         @unique @default(autoincrement())
   type       AuditEventType
   fromStatus TicketStatus?
   toStatus   TicketStatus?
@@ -202,5 +206,5 @@ model AuditEvent {
   actorId  String?
   actor    User?   @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
 
-  @@index([ticketId, createdAt])
+  @@index([ticketId, seq])
 }

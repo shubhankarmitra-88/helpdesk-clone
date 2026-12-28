@@ -17,6 +17,10 @@ export const TICKET_STATUSES = [
 
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
+// APPROVED is only a line in the history ("approved", then "routed"). The workflow moves a ticket from
+// WAITING_FOR_APPROVAL straight to PENDING_ASSIGNMENT, so no ticket rests in APPROVED. The value stays because the
+// reference site lists it as a status filter.
+
 /** The requester may edit the request only in these states (PRD §3.8). Once work starts, editing closes. */
 export const EDITABLE_STATUSES: ReadonlySet<TicketStatus> = new Set(["WAITING_FOR_APPROVAL", "PENDING_ASSIGNMENT", "NEEDS_CHANGES"]);
 

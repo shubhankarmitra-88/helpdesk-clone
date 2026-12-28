@@ -39,6 +39,7 @@ Checks that already exist (do not duplicate; extend them):
   `getCurrentUser`: it must stay fresh so a deactivated user loses access at once.
 - `eslint.config.mjs`: test hooks must have a block body (a returned function is run as cleanup). Role checks
   (`user.roles.includes(...)`) are banned outside `src/server/auth/policy.ts`: use `can()` / `assertCan()`.
+- `src/server/workflow/guards.test.ts`: a ticket is updated or deleted only through `applyTransition()` (`apply.ts`). Do not call `db.ticket.update*` elsewhere.
 - `src/server/auth/policy.test.ts`: hand-written permission matrix. Adding an action or status without a matrix row fails.
 - `npm run check:lock`: lockfile must pass the newest npm. Never run `npm install` with npm 11 to change deps;
   use `npx npm@latest install ...`.
