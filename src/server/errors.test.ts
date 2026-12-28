@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AppError, INTERNAL_MESSAGE, statusFor, toErrorBody } from "@/server/errors";
 
 describe("AppError", () => {
-  it("maps each code to the status in TECH_DESIGN §5", () => {
+  it("maps each code to the status in docs/engineering/TECH_DESIGN.md §5", () => {
     expect(statusFor("VALIDATION")).toBe(400);
     expect(statusFor("UNAUTHENTICATED")).toBe(401);
     expect(statusFor("FORBIDDEN")).toBe(403);

@@ -1,0 +1,34 @@
+# Shift left: turn every mistake into a check
+
+The idea comes from Addy Osmani. When you catch a mistake, do two things: fix it, then fix the process that let it through. Move the check as early as the point where the bug could first have been caught.
+
+## The loop
+
+1. **Fix the bug.**
+2. **Ask:** what is the earliest check that could have caught this? Prefer, in this order: a type, a lint rule, a test, a CI step, a design check, and last a line in `CLAUDE.md`.
+3. **Add that check** in the same pull request.
+4. **Show it fails without the fix.** Revert the fix, run the check, see it red, restore the fix. A check is not a check until you have seen it fail.
+5. **Report it** in the pull request: what slipped, which check catches it now, and the red/green proof.
+6. **Delete `CLAUDE.md` lines** that a check now covers. A line in `CLAUDE.md` is a request. A failing build is a check.
+
+Prompt to trigger it: "Fix this and shift left. What could have caught this before I did? Add that, and show me that it fails without your fix."
+
+## Checks we have, and the mistake behind each
+
+| What slipped | Check now | Where |
+|---|---|---|
+| A page ran for a deactivated user because only the layout checked the user | Every page and API route must call `requireUser()` / `getCurrentUser()` | `src/server/auth/guards.test.ts` |
+| `/.//evil.com` turned into `//evil.com` (open redirect) | Tests for dot segments; the result is checked again after normalizing | `src/server/auth/redirect.test.ts` |
+| `proxy.ts` exported a Promise. Build and unit tests passed; every request returned 500 | Start the built app and send real requests | `scripts/smoke.mjs` (`npm run smoke`, in CI) |
+| Demo login could be switched on in production | The app refuses to start with it; unit test and smoke test | `src/server/env.ts`, `scripts/smoke.mjs` |
+| One blank `<Suspense>` hid the whole app, so every navigation flashed blank | The built shell of each signed-in page must contain the app frame; Next.js also fails the build for a page without its own boundary | `scripts/check-shell.mjs` (`npm run check:shell`, in CI) |
+| `beforeEach(() => mock.mockClear())` ran the mock again as "cleanup" | Test hooks must have a block body | `eslint.config.mjs` |
+| npm 11 dropped an entry from the lockfile that npm 12 needs; CI failed twice | The lockfile must pass the newest npm | `npm run check:lock` (first CI step) |
+| A race test never raced | A deterministic test with a fake database that raises the collision | `src/server/auth/users.test.ts` |
+
+## Rules of thumb
+
+- A mutation check is part of writing any test: break the code on purpose and confirm a test fails.
+- Do not add `use cache` to `getCurrentUser()`. It must stay fresh so a deactivated user loses access at once.
+- Change dependencies with `npx npm@latest install ...`, not npm 11, to keep the lockfile valid.
+- Some things cannot be checked (project context, subjective choices). Those go in `CLAUDE.md`.

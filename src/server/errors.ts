@@ -1,4 +1,4 @@
-/** Stable, client-visible error codes. Statuses follow TECH_DESIGN §5. */
+/** Stable, client-visible error codes. Statuses follow docs/engineering/TECH_DESIGN.md §5. */
 const STATUS = {
   VALIDATION: 400,
   UNAUTHENTICATED: 401,

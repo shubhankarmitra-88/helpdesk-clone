@@ -1,6 +1,6 @@
 # Helpdesk (clone)
 
-Next.js app. See `../PRD.md`, `../TECH_DESIGN.md` and `../IMPLEMENTATION_PLAN.md`.
+Next.js app. Project docs are in [`docs/`](docs/README.md): product requirements, technical design, implementation plan. Working rules for AI assistants are in [`CLAUDE.md`](CLAUDE.md).
 
 ```bash
 npm install
