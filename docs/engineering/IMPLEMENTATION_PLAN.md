@@ -18,7 +18,8 @@ Date: 2026-12-24 · Source: `docs/product/PRD.md`, `docs/engineering/TECH_DESIGN
 | C2 field validator | Done (in review) | `validateExtra()` in `src/server/catalog/validate.ts`: required, length (characters), select values, unknown keys, control characters (NUL), no coercion, all errors at once. Tests first, 30/31 mutations caught (1 equivalent) |
 | C3 ticket tables | Done (in review) | `Ticket` and `AuditEvent` (migration `add_tickets`): database-made codes `TN-000001` (sequence + function, safe past 999,999), CHECK limits, `version` lock, RESTRICT links, immutable audit log (trigger). Tests first; 35 integration tests, 40 mutation checks on the schema |
 | C4 workflow state machine | Done (in review) | `planTransition()` (pure) and `applyTransition()` (one transaction, version check) in `src/server/workflow/`. 10 events. Added to the policy: `ticket:close`, `isAssignable`. Added to the database: `AuditEvent.seq` (history order no longer depends on clocks). A scanner test fails when other code updates or deletes tickets. Tests first; 42 mutations caught |
-| C5 onward | Not started | |
+| C5 ticket routes | Done (in review) | `POST /api/tickets`, `GET /api/tickets` (my requests, filters, cursor), `GET /api/tickets/:code`. Approver = manager, else the group lead (decided with the product owner). Idempotency-Key (new column + unique per requester). 64 KB JSON bodies. Policy now accepts a LEAD as approver. Tests first; about 150 mutation checks |
+| C6 onward | Not started | |
 
 Extra shift-left checks added along the way (see `docs/engineering/shift-left.md`): `check:lock`, `smoke`, `check:shell`, an ESLint rule for test hooks, and `guards.test.ts`.
 

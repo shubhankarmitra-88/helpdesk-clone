@@ -14,7 +14,7 @@ import { EDITABLE_STATUSES, isTerminal, type TicketStatus } from "@/server/workf
  *   waits for the manager's approval can be sensitive.
  * - Admin is read-only on tickets: view, and read internal comments. Admin cannot approve, edit, assign or comment.
  * - A lead counts as group staff even without the RESOLVER role. Only a lead can reassign.
- * - The approver must still hold the APPROVER role. A delegate does not need it (the approver chose them).
+ * - The approver must still hold the APPROVER role (or the LEAD role, for the fallback approver chosen in C5). A delegate does not need it.
  * - Anyone who is inactive, or has no matching role, is denied. Unknown actions are denied.
  */
 
@@ -90,7 +90,8 @@ const canDecideApproval = (u: PolicyUser, t: PolicyTicket) => {
   if (t.status !== "WAITING_FOR_APPROVAL") return false;
   if (isOwner(u, t)) return false; // self-approval is blocked, even for a delegate or a manager
   if (t.approverId === null) return false;
-  const isTheApprover = t.approverId === u.id && has(u, "APPROVER");
+  // A group lead can be the chosen approver (the fallback when the requester has no valid manager).
+  const isTheApprover = t.approverId === u.id && has(u, "APPROVER", "LEAD");
   const isTheDelegate = u.actingForApproverIds?.includes(t.approverId) ?? false;
   return isTheApprover || isTheDelegate;
 };
@@ -108,7 +109,7 @@ const isParticipant = (u: PolicyUser, t: PolicyTicket) =>
 const GLOBAL_RULES: Record<GlobalAction, (u: PolicyUser) => boolean> = {
   "ticket:create": (u) => has(u, "REQUESTER"),
   "queue:view": (u) => has(u, "RESOLVER", "LEAD"),
-  "approvals:view": (u) => has(u, "APPROVER") || (u.actingForApproverIds?.length ?? 0) > 0,
+  "approvals:view": (u) => has(u, "APPROVER", "LEAD") || (u.actingForApproverIds?.length ?? 0) > 0,
   "admin:access": (u) => isAdmin(u),
 };
 
@@ -147,6 +148,14 @@ export function can(user: PolicyUser, action: Action, ticket?: PolicyTicket): bo
     return TICKET_RULES[action](user, ticket);
   }
   return false; // unknown action
+}
+
+/**
+ * Can this user be chosen as the approver of a new ticket? An active user with the APPROVER role (a manager) or the
+ * LEAD role (the group lead, used as the fallback when the requester has no valid manager).
+ */
+export function canActAsApprover(user: PolicyUser): boolean {
+  return isActive(user) && has(user, "APPROVER", "LEAD");
 }
 
 /**

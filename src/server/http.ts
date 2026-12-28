@@ -1,5 +1,5 @@
 import { ZodError } from "zod";
-import { AppError, toErrorBody, type FieldErrors } from "@/server/errors";
+import { AppError, FieldErrorCollector, toErrorBody } from "@/server/errors";
 import { getLogger } from "@/server/log";
 import { REQUEST_ID_HEADER, resolveRequestId } from "@/server/request-id";
 
@@ -9,13 +9,10 @@ export function json(data: unknown, init?: ResponseInit): Response {
   return Response.json(data, init);
 }
 
-function zodFields(error: ZodError): FieldErrors {
-  const fields: FieldErrors = {};
-  for (const issue of error.issues) {
-    const key = issue.path.length ? issue.path.join(".") : "_";
-    (fields[key] ??= []).push(issue.message);
-  }
-  return fields;
+function zodFields(error: ZodError) {
+  const fields = new FieldErrorCollector(); // a path can contain a client-chosen name such as "__proto__"
+  for (const issue of error.issues) fields.add(issue.path.length ? issue.path.join(".") : "_", issue.message);
+  return fields.toObject();
 }
 
 function normalize(error: unknown): AppError {

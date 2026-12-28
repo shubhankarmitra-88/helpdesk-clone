@@ -139,6 +139,35 @@ describe.skipIf(!url)("ticket tables (integration)", () => {
     });
   });
 
+  describe("idempotency key (a repeated request must not create a second ticket)", () => {
+    it("is optional: many tickets can have no key", async () => {
+      await newTicket();
+      await newTicket();
+      expect((await db.ticket.findMany()).map((t) => t.idempotencyKey)).toEqual([null, null]);
+    });
+
+    it("is unique for one requester", async () => {
+      await newTicket({ idempotencyKey: "abc-123" });
+      await expect(newTicket({ idempotencyKey: "abc-123" })).rejects.toThrow();
+      expect(await db.ticket.count()).toBe(1);
+    });
+
+    it("may be reused by a different requester (two people can pick the same key)", async () => {
+      const other = await db.user.create({ data: { email: "other@x.test", name: "other" } });
+      await newTicket({ idempotencyKey: "same-key" });
+      await expect(newTicket({ idempotencyKey: "same-key", requesterId: other.id })).resolves.toBeDefined();
+    });
+
+    it.each([["a"], ["A-b_c.d:e"], ["x".repeat(128)], ["550e8400-e29b-41d4-a716-446655440000"]])("accepts the key %j", async (idempotencyKey) => {
+      await expect(newTicket({ idempotencyKey })).resolves.toMatchObject({ idempotencyKey });
+    });
+
+    it.each([[""], [" "], ["has space"], ["x".repeat(129)], ["new\nline"], ["semi;colon"], ["quote\""], ["emoji😀"]])("rejects the key %j", async (idempotencyKey) => {
+      await expect(newTicket({ idempotencyKey })).rejects.toThrow();
+      expect(await db.ticket.count()).toBe(0);
+    });
+  });
+
   describe("optimistic locking (how the service will use `version`)", () => {
     it("lets the first writer win and refuses a stale one", async () => {
       const t = await newTicket();

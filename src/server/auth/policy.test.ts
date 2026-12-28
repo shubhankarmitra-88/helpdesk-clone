@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AppError } from "@/server/errors";
 import {
-  assertCan, can, GLOBAL_ACTIONS, isAssignable, TICKET_ACTIONS,
+  assertCan, can, canActAsApprover, GLOBAL_ACTIONS, isAssignable, TICKET_ACTIONS,
   type Action, type GlobalAction, type PolicyTicket, type PolicyUser, type TicketAction,
 } from "@/server/auth/policy";
 import { TICKET_STATUSES, type TicketStatus } from "@/server/workflow/status";
@@ -110,8 +110,8 @@ describe("global actions", () => {
   it("queue:view is for resolvers and leads of any group", () => {
     expect(who("queue:view")).toEqual(["staff", "lead", "leadOnly", "staffOther", "leadOther"]);
   });
-  it("approvals:view is for approvers and anyone acting for an approver", () => {
-    expect(who("approvals:view")).toEqual(["ownerDelegate", "approver", "otherApprover", "delegate"]);
+  it("approvals:view is for approvers, group leads (they approve as a fallback) and anyone acting for an approver", () => {
+    expect(who("approvals:view")).toEqual(["ownerDelegate", "approver", "otherApprover", "delegate", "lead", "leadOnly", "leadOther"]);
   });
   it("admin:access is for admins only", () => {
     expect(who("admin:access")).toEqual(["admin"]);
@@ -181,6 +181,46 @@ describe("special cases", () => {
     expect(can(people.admin, "constructor" as unknown as GlobalAction)).toBe(false);
     expect(can(people.admin, "toString" as unknown as GlobalAction)).toBe(false);
     expect((can as (u: PolicyUser, a: Action, t?: PolicyTicket) => boolean)(people.owner, "ticket:view")).toBe(false);
+  });
+});
+
+describe("canActAsApprover (who can be chosen as the approver of a ticket)", () => {
+  it("is true for an active user with the APPROVER or the LEAD role", () => {
+    for (const p of ["approver", "otherApprover", "lead", "leadOnly", "leadOther"] as const) expect(canActAsApprover(people[p]), p).toBe(true);
+  });
+
+  it("is false for everyone else", () => {
+    for (const p of ["owner", "other", "approverNoRole", "delegate", "watcher", "staff", "staffOther", "admin", "noRoles"] as const) expect(canActAsApprover(people[p]), p).toBe(false);
+  });
+
+  it("is false for an inactive user, whatever the roles", () => {
+    expect(canActAsApprover({ ...people.approver, active: false })).toBe(false);
+    expect(canActAsApprover({ ...people.lead, active: false })).toBe(false);
+  });
+});
+
+describe("a group lead chosen as the fallback approver", () => {
+  const fallback = ticket("WAITING_FOR_APPROVAL", false, { approverId: "la" }); // the lead "la" was chosen when the ticket was created
+  const decide = ["ticket:approve", "ticket:reject", "ticket:request_changes"] as const;
+
+  it("can see the ticket and decide, like a manager", () => {
+    expect(can(people.lead, "ticket:view", fallback)).toBe(true);
+    for (const a of decide) expect(can(people.lead, a, fallback), a).toBe(true);
+  });
+
+  it("is the only one: another lead, a resolver, the manager and the requester cannot", () => {
+    for (const p of ["leadOnly", "leadOther", "staff", "approver", "owner", "admin", "other"] as const) {
+      for (const a of decide) expect(can(people[p], a, fallback), `${p} ${a}`).toBe(false);
+    }
+  });
+
+  it("cannot approve their own request (self-approval stays blocked)", () => {
+    const own = ticket("WAITING_FOR_APPROVAL", false, { requesterId: "la", approverId: "la" });
+    for (const a of decide) expect(can(people.lead, a, own), a).toBe(false);
+  });
+
+  it("loses the right when the LEAD role is removed", () => {
+    for (const a of decide) expect(can({ ...people.lead, roles: ["REQUESTER"] }, a, fallback), a).toBe(false);
   });
 });
 

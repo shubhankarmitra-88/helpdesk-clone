@@ -34,6 +34,8 @@ Prompt to trigger it: "Fix this and shift left. What could have caught this befo
 | Prisma fills in defaults itself, so a missing database default hid | A raw INSERT test (no Prisma) checks code, priority, extra, version and times | `src/server/tickets/schema.integration.test.ts` |
 | The history was ordered by timestamps from the app server's clock (with a "+1 ms" trick for ties), so two servers could disagree about the order | `AuditEvent.seq`, a database sequence; the history is always sorted by `seq`. Tests write events with clocks that disagree | `prisma/migrations/*_add_audit_event_seq`, `src/server/workflow/apply.integration.test.ts` |
 | Someone could change a ticket's status with a plain `db.ticket.update`, skipping the rules and the history | A scanner test fails on `ticket.update/updateMany/upsert/delete/deleteMany` and on raw SQL against "Ticket" outside `apply.ts` | `src/server/workflow/write-scan.ts`, `guards.test.ts` |
+| An unknown-field name such as `__proto__` crashed the error collector (`errors[name] ??= []` reads the inherited object) | `FieldErrorCollector` (a Map inside); a lint rule bans `obj[name] ??= ...`; tests send `__proto__` and `constructor` as field names, query names and zod paths | `src/server/errors.ts`, `eslint.config.mjs`, `src/server/tickets/*.test.ts`, `src/server/http.test.ts` |
+| Adding a lint rule silently switched off another: ESLint flat config REPLACES `no-restricted-syntax` when two blocks match a file | One block per file kind with all its selectors, and a test that lints sample code at virtual paths and checks every rule is active together | `eslint.config.mjs`, `src/lint-rules.test.ts` |
 | Role checks scattered through the code drift from the rules | An ESLint rule bans `roles.includes(...)` and similar outside `policy.ts`; the permission matrix test covers every rule | `eslint.config.mjs`, `src/server/auth/policy.test.ts` |
 | A race test never raced | A deterministic test with a fake database that raises the collision | `src/server/auth/users.test.ts` |
 
@@ -41,6 +43,7 @@ Prompt to trigger it: "Fix this and shift left. What could have caught this befo
 
 - A mutation check is part of writing any test: break the code on purpose and confirm a test fails. Survivors are missing tests (C1 found three: sub-category positions, duplicate names, a disconnect that must not leave an unhandled rejection).
 - Sort a ticket's history by `seq`, never by `createdAt`. `seq` is a BigInt: send it to a client as a string or number (`JSON.stringify` cannot write a BigInt).
+- A mutation script must restore the file in a `finally` block and keep its backup outside any cleanup command. Use the safe runner pattern: back up, mutate, test, restore, then check the file is byte-for-byte identical.
 - To mutation-test a DATABASE rule (constraint, trigger, key), change the schema directly (`ALTER TABLE ...`), run the tests, restore, and compare a snapshot of constraints, indexes, triggers and functions before and after.
 - `vi.fn()` hides unhandled rejections (it attaches its own handler). To test "no unhandled rejection", use a plain function.
 - Do not add `use cache` to `getCurrentUser()`. It must stay fresh so a deactivated user loses access at once.
