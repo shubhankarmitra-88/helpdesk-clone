@@ -144,24 +144,27 @@ enum AuditEventType {
 /// A request. Rules that the database enforces itself (see the migration add_tickets): the code format and its
 /// sequence, title and description limits, version >= 1. Nothing is hard-deleted: every link is RESTRICT.
 model Ticket {
-  id            String       @id @default(uuid())
+  id             String       @id @default(uuid())
   /// "TN-000001". Made by the database (next_ticket_code()), never by the app. Unique and never reused.
-  code          String       @unique @default(dbgenerated("next_ticket_code()"))
-  title         String
-  description   String
-  priority      Priority     @default(MEDIUM)
-  status        TicketStatus
+  code           String       @unique @default(dbgenerated("next_ticket_code()"))
+  title          String
+  description    String
+  priority       Priority     @default(MEDIUM)
+  status         TicketStatus
+  /// The client's Idempotency-Key for the request that created this ticket. Optional. Unique for one requester, so a
+  /// repeated request returns the same ticket. 1 to 128 characters of A-Z a-z 0-9 _ . : - (a CHECK in the migration).
+  idempotencyKey String?
   /// Values of the category's extra fields, validated by validateExtra() before they are stored.
-  extra         Json         @default("{}")
+  extra          Json         @default("{}")
   /// Optimistic lock: updateMany({ where: { id, version }, data: { ..., version: { increment: 1 } } }).
-  version       Int          @default(1)
+  version        Int          @default(1)
   /// When the ticket entered its current status (drives wait times and nudges).
-  stepEnteredAt DateTime     @default(now())
+  stepEnteredAt  DateTime     @default(now())
   /// Set once, when the ticket is routed to its group. Never cleared. The permission policy reads it.
-  routedAt      DateTime?
-  resolvedAt    DateTime?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  routedAt       DateTime?
+  resolvedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   requesterId   String
   requester     User         @relation("TicketRequester", fields: [requesterId], references: [id], onDelete: Restrict)
@@ -180,6 +183,7 @@ model Ticket {
 
   auditEvents AuditEvent[]
 
+  @@unique([requesterId, idempotencyKey])
   @@index([requesterId, createdAt])
   @@index([groupId, status])
   @@index([approverId, status])

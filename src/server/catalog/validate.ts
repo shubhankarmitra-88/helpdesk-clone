@@ -1,5 +1,5 @@
 import type { FieldDef } from "@/server/catalog/field-schema";
-import { AppError, type FieldErrors } from "@/server/errors";
+import { FieldErrorCollector } from "@/server/errors";
 
 /**
  * Checks the values of a ticket's extra fields against the field definitions of its category
@@ -41,11 +41,9 @@ export const countCharacters = (s: string): number => {
 
 export function validateExtra(fields: readonly FieldDef[], input: unknown, options: { path?: string } = {}): Record<string, string> {
   const path = options.path ?? "extra";
-  const errors: FieldErrors = {};
-  const add = (key: string, message: string) => (errors[key] ??= []).push(message);
-  const fail = () => {
-    throw new AppError("VALIDATION", "Some fields are not valid.", { fields: errors });
-  };
+  const errors = new FieldErrorCollector();
+  const add = (key: string, message: string) => errors.add(key, message);
+  const fail = () => errors.throwIfAny();
 
   if (input !== undefined && input !== null && !isPlainObject(input)) {
     add(path, "must be an object");
@@ -123,6 +121,6 @@ export function validateExtra(fields: readonly FieldDef[], input: unknown, optio
   }
   if (unknown.length > MAX_UNKNOWN_KEYS_REPORTED) add(path, `has ${unknown.length - MAX_UNKNOWN_KEYS_REPORTED} more unknown fields`);
 
-  if (Object.keys(errors).length > 0) fail();
+  fail();
   return out;
 }

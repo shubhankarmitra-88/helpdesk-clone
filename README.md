@@ -18,6 +18,7 @@ npm run check:lock # lockfile works with the newest npm (npm 11 can drop entries
 
 - Public routes use `handle()` (`src/server/http.ts`); every other route is exported through `handleAuthed()` (`src/server/auth/route.ts`): 401 for anonymous or deactivated users, an optional global permission (`{ can: "admin:access" }`, else 403), and the user passed to your handler. Ticket permissions: load the ticket, then `assertCan(user, action, ticket)`. `guards.test.ts` fails for a route, page or server action that skips this.
 - Both wrappers add an `x-request-id`, log one JSON line per request, and return errors as `{ "error": { "code", "message", "fields?", "requestId" } }`.
+- Tickets: `POST /api/tickets` (raise a request; optional `Idempotency-Key`), `GET /api/tickets` (my requests: filters, `limit`, `cursor`), `GET /api/tickets/:code`. Bodies are JSON, at most 64 KB. A request that needs approval goes to the requester's manager, or to the group lead when there is none; if nobody can approve, the answer is 409 `NO_APPROVER`.
 - Ticket extra fields are checked with `validateExtra(fields, input)` (`src/server/catalog/validate.ts`), which throws the shared 400 error with one message per field (`extra.<key>`).
 - Throw `AppError(code, message)` from `src/server/errors.ts` for expected failures. Unknown errors become a generic 500; details go to the log only.
 - `GET /api/health` returns 200 when the database answers and 503 when it does not (use it as the deploy readiness check).

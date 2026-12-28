@@ -1,0 +1,72 @@
+import type { Priority, TicketStatus } from "@/generated/prisma/client";
+import { FieldErrorCollector } from "@/server/errors";
+import { decodeCursor, type Cursor } from "@/server/tickets/cursor";
+import { PRIORITIES } from "@/server/tickets/input";
+import { TICKET_STATUSES } from "@/server/workflow/status";
+
+/**
+ * The query string of "list my tickets": ?status=&category=&priority=&limit=&cursor=
+ * Strict on purpose: an unknown name, a repeated name or a bad value is refused, so a typo can never silently show
+ * everything. All problems are reported at once.
+ */
+export const DEFAULT_LIMIT = 20;
+export const MAX_LIMIT = 50;
+const MAX_UNKNOWN_REPORTED = 20;
+const KNOWN = new Set(["status", "category", "priority", "limit", "cursor"]);
+
+export type ListQuery = { status?: TicketStatus; categoryKey?: string; priority?: Priority; limit: number; cursor?: Cursor };
+
+export function parseListQuery(params: URLSearchParams): ListQuery {
+  const errors = new FieldErrorCollector();
+  const add = (field: string, message: string) => errors.add(field, message);
+  const query: ListQuery = { limit: DEFAULT_LIMIT };
+
+  const names = [...new Set(params.keys())];
+  const unknown = names.filter((n) => !KNOWN.has(n));
+  for (const name of unknown.slice(0, MAX_UNKNOWN_REPORTED)) add(name.length > 40 ? `${name.slice(0, 40)}…` : name, "is not a filter");
+  if (unknown.length > MAX_UNKNOWN_REPORTED) add("query", `has ${unknown.length - MAX_UNKNOWN_REPORTED} more unknown parameters`);
+
+  const single = (name: string): string | undefined => {
+    const all = params.getAll(name);
+    if (all.length === 0) return undefined;
+    if (all.length > 1) return add(name, "can be given only once"), undefined;
+    return all[0];
+  };
+
+  const status = single("status");
+  if (status !== undefined) {
+    if ((TICKET_STATUSES as readonly string[]).includes(status)) query.status = status as TicketStatus;
+    else add("status", `must be one of: ${TICKET_STATUSES.join(", ")}`);
+  }
+
+  const category = single("category");
+  if (category !== undefined) {
+    if (/^[a-z][a-z0-9-]{0,39}$/.test(category)) query.categoryKey = category;
+    else add("category", "is not a valid request type key");
+  }
+
+  const priority = single("priority");
+  if (priority !== undefined) {
+    if ((PRIORITIES as readonly string[]).includes(priority)) query.priority = priority as Priority;
+    else add("priority", `must be one of: ${PRIORITIES.join(", ")}`);
+  }
+
+  const limit = single("limit");
+  if (limit !== undefined) {
+    const n = /^[1-9][0-9]{0,2}$/.test(limit) ? Number(limit) : NaN;
+    if (n >= 1 && n <= MAX_LIMIT) query.limit = n;
+    else add("limit", `must be a whole number from 1 to ${MAX_LIMIT}`);
+  }
+
+  const cursor = single("cursor");
+  if (cursor !== undefined) {
+    try {
+      query.cursor = decodeCursor(cursor);
+    } catch {
+      add("cursor", "is not valid");
+    }
+  }
+
+  errors.throwIfAny();
+  return query;
+}

@@ -37,6 +37,7 @@ Checks that already exist (do not duplicate; extend them):
   must contain the app frame. Catches "one blank Suspense hides the whole app" (the Next.js "Instant" warning).
   Pages read the session inside their own `<Suspense>`; the layout stays static. Do not add `use cache` to
   `getCurrentUser`: it must stay fresh so a deactivated user loses access at once.
+- `src/lint-rules.test.ts`: every lint rule must be active together (a new rule can silently switch another off). Add a case there when you add a rule. Never write `obj[name] ??= ...`; use a Map or `FieldErrorCollector`.
 - `eslint.config.mjs`: test hooks must have a block body (a returned function is run as cleanup). Role checks
   (`user.roles.includes(...)`) are banned outside `src/server/auth/policy.ts`: use `can()` / `assertCan()`.
 - `src/server/workflow/guards.test.ts`: a ticket is updated or deleted only through `applyTransition()` (`apply.ts`). Do not call `db.ticket.update*` elsewhere.

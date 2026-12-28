@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AppError, INTERNAL_MESSAGE, statusFor, toErrorBody } from "@/server/errors";
+import { AppError, FieldErrorCollector, INTERNAL_MESSAGE, statusFor, toErrorBody } from "@/server/errors";
 
 describe("AppError", () => {
   it("maps each code to the status in docs/engineering/TECH_DESIGN.md §5", () => {
@@ -11,6 +11,8 @@ describe("AppError", () => {
     expect(statusFor("VERSION_CONFLICT")).toBe(409);
     expect(statusFor("PAYLOAD_TOO_LARGE")).toBe(413);
     expect(statusFor("UNSUPPORTED_TYPE")).toBe(415);
+    expect(statusFor("NO_APPROVER")).toBe(409);
+    expect(statusFor("IDEMPOTENCY_CONFLICT")).toBe(409);
     expect(statusFor("RATE_LIMITED")).toBe(429);
     expect(statusFor("NUDGE_NOT_AVAILABLE")).toBe(429);
     expect(statusFor("INTERNAL")).toBe(500);
@@ -44,5 +46,43 @@ describe("toErrorBody", () => {
     const body = toErrorBody(new AppError("INTERNAL", "connect ECONNREFUSED 10.0.0.5:5432 password=hunter2"), "r");
     expect(body.error.message).toBe(INTERNAL_MESSAGE);
     expect(JSON.stringify(body)).not.toContain("hunter2");
+  });
+});
+
+describe("FieldErrorCollector", () => {
+  it("collects messages per field, in the order they were added", () => {
+    const c = new FieldErrorCollector();
+    c.add("title", "is required");
+    c.add("priority", "bad");
+    c.add("title", "second");
+    expect(c.toObject()).toEqual({ title: ["is required", "second"], priority: ["bad"] });
+    expect(c.size).toBe(2);
+  });
+
+  it("is empty at the start", () => {
+    const c = new FieldErrorCollector();
+    expect([c.size, c.toObject()]).toEqual([0, {}]);
+  });
+
+  it("treats names that are JavaScript internals as plain names", () => {
+    const c = new FieldErrorCollector();
+    for (const name of ["__proto__", "constructor", "toString", "hasOwnProperty"]) c.add(name, "x");
+    const out = c.toObject();
+    expect(Object.keys(out).sort()).toEqual(["__proto__", "constructor", "hasOwnProperty", "toString"]);
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype); // not replaced
+    expect(JSON.parse(JSON.stringify(out))).toEqual(JSON.parse('{"__proto__":["x"],"constructor":["x"],"toString":["x"],"hasOwnProperty":["x"]}'));
+  });
+
+  it("throws a VALIDATION error with the collected fields, and only when there are some", () => {
+    const c = new FieldErrorCollector();
+    expect(() => c.throwIfAny()).not.toThrow();
+    c.add("a", "bad");
+    try {
+      c.throwIfAny();
+    } catch (e) {
+      expect([(e as AppError).code, (e as AppError).message, (e as AppError).fields]).toEqual(["VALIDATION", "Some fields are not valid.", { a: ["bad"] }]);
+      return;
+    }
+    throw new Error("expected throwIfAny to throw");
   });
 });

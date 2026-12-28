@@ -6,6 +6,8 @@ const STATUS = {
   NOT_FOUND: 404,
   INVALID_STATE: 409,
   VERSION_CONFLICT: 409,
+  NO_APPROVER: 409, // a request needs approval and nobody can approve it
+  IDEMPOTENCY_CONFLICT: 409, // the same Idempotency-Key was used for a different request
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_TYPE: 415,
   RATE_LIMITED: 429,
@@ -40,6 +42,34 @@ export class AppError extends Error {
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; fields?: FieldErrors; requestId: string };
 };
+
+/**
+ * Collects the problems of a request, per field name. A name may be anything a client sends, including
+ * "__proto__" or "constructor". A plain `errors[name] ??= []` would read the inherited object for those names and
+ * crash, so the messages are kept in a Map and turned into an object (with own properties) only at the end.
+ */
+export class FieldErrorCollector {
+  private readonly map = new Map<string, string[]>();
+
+  add(field: string, message: string): void {
+    const list = this.map.get(field);
+    if (list) list.push(message);
+    else this.map.set(field, [message]);
+  }
+
+  get size(): number {
+    return this.map.size;
+  }
+
+  toObject(): FieldErrors {
+    return Object.fromEntries(this.map);
+  }
+
+  /** Throws the shared 400 error when anything was collected. */
+  throwIfAny(): void {
+    if (this.map.size > 0) throw new AppError("VALIDATION", "Some fields are not valid.", { fields: this.toObject() });
+  }
+}
 
 export const INTERNAL_MESSAGE = "Something went wrong. Quote the request ID if you contact support.";
 

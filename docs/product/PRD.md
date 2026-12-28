@@ -116,6 +116,7 @@ Open states → Withdrawn (by requester)
 - Status names above are the exact values in the site's Status filter.
 - **Events (built in C4):** `approve`, `reject` (reason required), `request_changes` (reason required), `resubmit`, `assign` (pick up), `reassign` (lead only), `start`, `resolve` (from Assigned or Being worked on), `close` (the requester confirms a Resolved ticket), `withdraw` (the requester, from any open status).
 - `approve` moves the ticket straight to Pending Assignment but keeps two history lines ("approved", then "routed to the resolver group"), as the reference site shows. No ticket rests in `APPROVED`.
+- **Who approves (built in C5):** the requester's manager. If the requester has no usable manager (none, inactive, or without the approver role), the lead of the category's resolver group approves instead. If that would be the requester themself, or the group has no active lead, the request is refused with a clear message ("Ask an admin to set your manager"). The history records which of the two approved.
 - Errors, in this order: 404 (cannot see the ticket), 409 `INVALID_STATE` (event not valid in this status), 403 (not allowed), 400 (reason or new assignee wrong). A change made from an out-of-date page gets 409 `VERSION_CONFLICT`.
 - Approval is needed for Hardware, Software / License and System / Tool Access. Other categories go straight to Pending Assignment (inferred).
 - Routing: category → resolver group (IT Help Desk, DevOps, HR, Admin).

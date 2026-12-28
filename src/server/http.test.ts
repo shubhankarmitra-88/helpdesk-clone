@@ -64,6 +64,18 @@ describe("handle", () => {
     expect(Object.keys(error.fields).sort()).toEqual(["n", "title"]);
   });
 
+  it("maps a ZodError whose path contains a client-chosen name like __proto__ to 400, not a crash", async () => {
+    const schema = z.record(z.string(), z.number());
+    const input = JSON.parse('{"__proto__": "x", "constructor": "y", "ok": 1}');
+    const res = await handle(async () => {
+      schema.parse(input);
+      return json({});
+    })(req(), undefined);
+    expect(res.status).toBe(400);
+    const { error } = await res.json();
+    expect(Object.keys(error.fields)).toContain("constructor"); // zod itself skips "__proto__"; "constructor" is the name that used to crash
+  });
+
   it("turns an unknown error into a generic 500 without leaking the message or stack", async () => {
     const res = await handle(async () => {
       throw new Error("connect ECONNREFUSED 10.0.0.5:5432 password=hunter2");

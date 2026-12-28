@@ -18,8 +18,8 @@ All routes are new (greenfield). REST-style route handlers under `/api`, JSON, Z
 | Area | Endpoint | Notes |
 |---|---|---|
 | Auth | `GET/POST /api/auth/*` | Auth.js, Google, `hd` domain check |
-| Tickets | `GET /api/tickets` | filters: status, category, priority, `q`, cursor |
-| | `POST /api/tickets` | creates ticket; `Idempotency-Key` header |
+| Tickets | `GET /api/tickets` | my requests, newest first. Filters: `status`, `category`, `priority`; `limit` 1-50 (default 20); opaque `cursor`. Unknown, repeated or bad parameters are refused (400). `q` search comes with C6 |
+| | `POST /api/tickets` | creates ticket; optional `Idempotency-Key` header (a repeat returns the same ticket: 200 + `Idempotent-Replay: true`; different content with the same key: 409 `IDEMPOTENCY_CONFLICT`). JSON only, at most 64 KB (415 / 413) |
 | | `GET /api/tickets/:code` | |
 | | `PATCH /api/tickets/:code` | edit title, description, extra fields (state-gated) |
 | | `POST /api/tickets/:code/withdraw` | |
@@ -125,11 +125,12 @@ Roles: `requester` (everyone), `approver` (anyone who is a manager), `resolver` 
 | Assistant tools | act only as the signed-in user; `add_comment` needs explicit confirm; never returns internal comments to a requester |
 
 **Decisions made when building `server/auth/policy.ts` (B3):** these go beyond the table above.
+- **Approver (built in C5):** the requester's manager if that person is active and holds APPROVER or LEAD; otherwise the lead of the category's resolver group (the CREATED history line records `approverSource`: `manager` or `group_lead`); otherwise the request is refused with 409 `NO_APPROVER`. Nobody approves their own request. The policy accepts a LEAD as a chosen approver. The weak point: the same lead can approve and then work the ticket.
 - Staff of a group see a ticket only after it is routed to the group (`routed`). A request that still waits for the manager's approval can be sensitive.
 - Admin is read-only on tickets: view, and read internal comments. Admin cannot approve, edit, assign, reassign or comment. This keeps separation of duties.
 - "Lead can reassign" is its own action, `ticket:reassign`. A resolver can pick a ticket up (`ticket:assign`); giving it to someone else needs a lead.
 - A lead counts as group staff even without the RESOLVER role.
-- The approver must still hold the APPROVER role. A delegate does not (the approver chose them).
+- The approver must still hold the APPROVER or the LEAD role. A delegate does not (the approver chose them).
 - Public comments: requester, approver or delegate, watchers, group staff. Internal comments: group staff only (admin can read, not write).
 - Inactive users, users with no matching role, unknown actions, and ticket actions without a ticket are all denied.
 - The policy decides WHO. Whether a status change is valid (for example Pending Assignment to Done) belongs to the state machine (C4).
