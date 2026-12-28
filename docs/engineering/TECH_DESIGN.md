@@ -108,20 +108,31 @@ Roles: `requester` (everyone), `approver` (anyone who is a manager), `resolver` 
 
 | Action | Allowed when |
 |---|---|
-| View ticket | requester, approver, watchers, members of ticket's group, admin |
+| View ticket | requester, approver (or their delegate), watchers, staff of the ticket's group **once the ticket is routed to the group**, admin |
 | View **internal** comment | resolver of ticket's group, lead, admin only |
 | Edit ticket | requester, and status ∈ {Waiting for approval, Pending Assignment, Needs changes} |
 | Withdraw | requester, status not Resolved/Done |
 | Approve / reject / request changes | the snapshotted approver or their active delegate; status = Waiting for approval; never the requester (self-approval blocked) |
-| Assign / change status | resolver of the ticket's group; lead can reassign |
+| Assign (pick up) / change status | resolver or lead of the ticket's group, once routed |
+| Reassign to someone else | lead of the ticket's group |
 | Change priority | requester (note required) or resolver |
 | Nudge | requester or watcher; only toward the current step holder; time/count rules pass |
 | Escalate | requester after max nudges; reason required |
 | Admin endpoints | admin only |
 | Assistant tools | act only as the signed-in user; `add_comment` needs explicit confirm; never returns internal comments to a requester |
 
+**Decisions made when building `server/auth/policy.ts` (B3):** these go beyond the table above.
+- Staff of a group see a ticket only after it is routed to the group (`routed`). A request that still waits for the manager's approval can be sensitive.
+- Admin is read-only on tickets: view, and read internal comments. Admin cannot approve, edit, assign, reassign or comment. This keeps separation of duties.
+- "Lead can reassign" is its own action, `ticket:reassign`. A resolver can pick a ticket up (`ticket:assign`); giving it to someone else needs a lead.
+- A lead counts as group staff even without the RESOLVER role.
+- The approver must still hold the APPROVER role. A delegate does not (the approver chose them).
+- Public comments: requester, approver or delegate, watchers, group staff. Internal comments: group staff only (admin can read, not write).
+- Inactive users, users with no matching role, unknown actions, and ticket actions without a ticket are all denied.
+- The policy decides WHO. Whether a status change is valid (for example Pending Assignment to Done) belongs to the state machine (C4).
+
 **Enforcement:**
-- One `can(user, action, ticket)` function in `server/auth/policy.ts`. Every route and assistant tool calls it. No role checks in UI code.
+- One `can(user, action, ticket)` function (and `assertCan`, which throws 404 or 403) in `server/auth/policy.ts`. Every route and assistant tool calls it. An ESLint rule bans role checks everywhere else. A hand-written permission matrix test (every status x every action x 15 kinds of user) guards the rules.
 - Return **404** (not 403) for tickets the user cannot see (no existence leak).
 - Email-button actions (approve/reject) use signed, single-use, 72 h tokens bound to approver + ticket + action, and require sign-in to complete a reject.
 

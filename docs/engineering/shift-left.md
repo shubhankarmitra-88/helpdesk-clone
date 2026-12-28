@@ -24,6 +24,7 @@ Prompt to trigger it: "Fix this and shift left. What could have caught this befo
 | One blank `<Suspense>` hid the whole app, so every navigation flashed blank | The built shell of each signed-in page must contain the app frame; Next.js also fails the build for a page without its own boundary | `scripts/check-shell.mjs` (`npm run check:shell`, in CI) |
 | `beforeEach(() => mock.mockClear())` ran the mock again as "cleanup" | Test hooks must have a block body | `eslint.config.mjs` |
 | npm 11 dropped an entry from the lockfile that npm 12 needs; CI failed twice | The lockfile must pass the newest npm | `npm run check:lock` (first CI step) |
+| Role checks scattered through the code drift from the rules | An ESLint rule bans `roles.includes(...)` and similar outside `policy.ts`; the permission matrix test covers every rule | `eslint.config.mjs`, `src/server/auth/policy.test.ts` |
 | A race test never raced | A deterministic test with a fake database that raises the collision | `src/server/auth/users.test.ts` |
 
 ## Rules of thumb

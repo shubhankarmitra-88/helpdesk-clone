@@ -12,8 +12,8 @@ Date: 2026-12-24 · Source: `docs/product/PRD.md`, `docs/engineering/TECH_DESIGN
 | A3 logging, request ID, errors | Done | `pino`, `handle()`, `AppError`, `/api/health` |
 | A4 seed and demo users | Done | `tsx`; 4 groups, 13 users on `@helpdesk.test` |
 | B1 Google sign-in, B2 demo login | Done (review/merge pending) | Built together. Auth.js v5 beta pinned. Also added: auth guards, static shell |
-| B3 `can()` policy | Next | |
-| B4 route guard helper | Partly done | `getCurrentUser()` / `requireUser()` exist; API-route guard still to do |
+| B3 `can()` policy | Done (in review) | `policy.ts` + status groups. 20 mutation checks, ESLint rule against role checks elsewhere. Decisions in TECH_DESIGN §4 |
+| B4 route guard helper | Next | `getCurrentUser()` / `requireUser()` exist; API-route helper that calls `assertCan` still to do |
 | C1 onward | Not started | |
 
 Extra shift-left checks added along the way (see `docs/engineering/shift-left.md`): `check:lock`, `smoke`, `check:shell`, an ESLint rule for test hooks, and `guards.test.ts`.

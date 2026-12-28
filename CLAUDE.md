@@ -35,6 +35,8 @@ Checks that already exist (do not duplicate; extend them):
   must contain the app frame. Catches "one blank Suspense hides the whole app" (the Next.js "Instant" warning).
   Pages read the session inside their own `<Suspense>`; the layout stays static. Do not add `use cache` to
   `getCurrentUser`: it must stay fresh so a deactivated user loses access at once.
-- `eslint.config.mjs`: test hooks must have a block body (a returned function is run as cleanup).
+- `eslint.config.mjs`: test hooks must have a block body (a returned function is run as cleanup). Role checks
+  (`user.roles.includes(...)`) are banned outside `src/server/auth/policy.ts`: use `can()` / `assertCan()`.
+- `src/server/auth/policy.test.ts`: hand-written permission matrix. Adding an action or status without a matrix row fails.
 - `npm run check:lock`: lockfile must pass the newest npm. Never run `npm install` with npm 11 to change deps;
   use `npx npm@latest install ...`.
