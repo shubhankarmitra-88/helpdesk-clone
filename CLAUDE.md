@@ -7,6 +7,7 @@ Next.js 16 (Cache Components), Prisma 7 + Postgres, Auth.js v5, Vitest. All docs
 
 - Work in small steps from `docs/engineering/IMPLEMENTATION_PLAN.md`. One PR per step. Update its Progress table when a step is done.
 - Do not add a dependency without approval.
+- After a schema change: `npm run db:migrate` (it also regenerates the Prisma client), then restart `npm run dev`.
 - This Next.js version has breaking changes. Read `node_modules/next/dist/docs/` before writing Next code. See also @AGENTS.md.
 
 ## Shift left (method from Addy Osmani)

@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { loadActiveUser } from "@/server/auth/active-user";
 import { findOrCreateUserForLogin } from "@/server/auth/users";
 import { createDb } from "@/server/db";
+import { resetDb } from "@/server/testing/reset-db";
 
 // Runs only when TEST_DATABASE_URL points at a migrated database (see README / CI).
 const url = process.env.TEST_DATABASE_URL;
@@ -10,8 +11,7 @@ const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("login users (integration)", () => {
   let db: PrismaClient;
   const clean = async () => {
-    await db.user.deleteMany();
-    await db.group.deleteMany();
+    await resetDb(db);
   };
 
   beforeAll(() => {

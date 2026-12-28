@@ -76,8 +76,8 @@ New schema (PostgreSQL, Prisma). Main tables only; see PRD §8 for fields.
 User(id, email*, name, role, manager_id→User, group_id?, active)
 Group(id, name, lead_id→User)
 UserAvailability(user_id, delegate_id, from, to)
-Category(id, name, group_id, needs_approval, field_schema jsonb, active)
-SubCategory(id, category_id, name, active)
+Category(id, key*, name*, icon, position, group_id→Group (RESTRICT), needs_approval, field_schema jsonb, active)
+SubCategory(id, category_id→Category (RESTRICT), key, name, position, active; unique(category_id,key), unique(category_id,name))
 Ticket(id, code*, title, description, priority, status, category_id, sub_category_id,
        requester_id, approver_id, assignee_id, group_id, extra jsonb,
        step_entered_at, version int, created_at, updated_at, resolved_at)

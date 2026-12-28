@@ -26,12 +26,12 @@ model User {
   updatedAt DateTime @updatedAt
 
   managerId String?
-  manager   User?    @relation("Reporting", fields: [managerId], references: [id], onDelete: SetNull)
-  reports   User[]   @relation("Reporting")
+  manager   User?   @relation("Reporting", fields: [managerId], references: [id], onDelete: SetNull)
+  reports   User[]  @relation("Reporting")
 
   groupId   String?
-  group     Group?   @relation("GroupMembers", fields: [groupId], references: [id], onDelete: SetNull)
-  ledGroups Group[]  @relation("GroupLead")
+  group     Group?  @relation("GroupMembers", fields: [groupId], references: [id], onDelete: SetNull)
+  ledGroups Group[] @relation("GroupLead")
 
   @@index([managerId])
   @@index([groupId])
@@ -43,9 +43,53 @@ model Group {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  leadId    String?
-  lead      User?    @relation("GroupLead", fields: [leadId], references: [id], onDelete: SetNull)
-  members   User[]   @relation("GroupMembers")
+  leadId     String?
+  lead       User?      @relation("GroupLead", fields: [leadId], references: [id], onDelete: SetNull)
+  members    User[]     @relation("GroupMembers")
+  categories Category[]
 
   @@index([leadId])
+}
+
+/// A kind of request (Hardware, Software, ...). The form is data: extra fields live in `fieldSchema`
+/// (a JSON list of field definitions, validated by src/server/catalog/field-schema.ts).
+/// Rows are switched off with `active`, never deleted, because tickets will point to them.
+model Category {
+  id            String   @id @default(uuid())
+  /// Stable slug used by the API and by tickets. Never changes, even when `name` does.
+  key           String   @unique
+  name          String   @unique
+  icon          String
+  position      Int
+  /// True when the request first goes to the requester's manager.
+  needsApproval Boolean
+  fieldSchema   Json
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  /// The resolver group that works these requests.
+  groupId       String
+  group         Group         @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  subCategories SubCategory[]
+
+  @@index([groupId])
+  @@index([active, position])
+}
+
+model SubCategory {
+  id        String   @id @default(uuid())
+  key       String
+  name      String
+  position  Int
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([categoryId, key])
+  @@unique([categoryId, name])
+  @@index([categoryId, active, position])
 }

@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { createDb } from "@/server/db";
 import { DEMO_GROUPS, DEMO_USERS } from "@/server/seed/demo-data";
 import { seedDemoData } from "@/server/seed/seed";
+import { resetDb } from "@/server/testing/reset-db";
 
 // Runs only when TEST_DATABASE_URL points at a migrated database (see README / CI).
 const url = process.env.TEST_DATABASE_URL;
@@ -11,8 +12,7 @@ describe.skipIf(!url)("seedDemoData (integration)", () => {
   let db: PrismaClient;
 
   const clean = async () => {
-    await db.user.deleteMany();
-    await db.group.deleteMany();
+    await resetDb(db);
   };
 
   beforeAll(() => {

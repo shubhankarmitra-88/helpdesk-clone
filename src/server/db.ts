@@ -9,11 +9,20 @@ export function createDb(connectionString: string | undefined): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }
 
-// One client per process. In dev, hot reload re-runs this file, so keep it on globalThis.
-const globalForDb = globalThis as unknown as { __db?: PrismaClient };
+// One client per process. In development, hot reload re-runs this file but keeps globalThis, so the client lives there.
+// After `prisma generate` the generated client is a NEW class. A client built from the old class would not know the
+// new tables (the cause of "Cannot read properties of undefined (reading 'findMany')" in a running dev server),
+// so the cache remembers which class built the client.
+type CachedDb = { client: PrismaClient; builtFrom: unknown };
+const globalForDb = globalThis as unknown as { __helpdeskDb?: CachedDb };
 
 /** Lazy: the client is created on first use, so importing this file never needs a database. */
 export function getDb(): PrismaClient {
-  globalForDb.__db ??= createDb(getEnv().DATABASE_URL);
-  return globalForDb.__db;
+  const cached = globalForDb.__helpdeskDb;
+  if (cached && cached.builtFrom === PrismaClient) return cached.client;
+
+  if (cached) void cached.client.$disconnect().catch(() => {}); // a newer generated client was loaded: retire the old one
+  const client = createDb(getEnv().DATABASE_URL);
+  globalForDb.__helpdeskDb = { client, builtFrom: PrismaClient };
+  return client;
 }
