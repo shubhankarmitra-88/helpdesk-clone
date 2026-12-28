@@ -12,17 +12,19 @@ import { TICKET_STATUSES } from "@/server/workflow/status";
 export const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
 const MAX_UNKNOWN_REPORTED = 20;
-const KNOWN = new Set(["status", "category", "priority", "limit", "cursor"]);
+const LIST_PARAMS = ["status", "category", "priority", "limit", "cursor"] as const;
+const INBOX_PARAMS = ["category", "priority", "limit", "cursor"] as const;
 
 export type ListQuery = { status?: TicketStatus; categoryKey?: string; priority?: Priority; limit: number; cursor?: Cursor };
 
-export function parseListQuery(params: URLSearchParams): ListQuery {
+function parseQuery(params: URLSearchParams, accepted: readonly string[]): ListQuery {
+  const known = new Set(accepted);
   const errors = new FieldErrorCollector();
   const add = (field: string, message: string) => errors.add(field, message);
   const query: ListQuery = { limit: DEFAULT_LIMIT };
 
   const names = [...new Set(params.keys())];
-  const unknown = names.filter((n) => !KNOWN.has(n));
+  const unknown = names.filter((n) => !known.has(n));
   for (const name of unknown.slice(0, MAX_UNKNOWN_REPORTED)) add(name.length > 40 ? `${name.slice(0, 40)}…` : name, "is not a filter");
   if (unknown.length > MAX_UNKNOWN_REPORTED) add("query", `has ${unknown.length - MAX_UNKNOWN_REPORTED} more unknown parameters`);
 
@@ -33,7 +35,7 @@ export function parseListQuery(params: URLSearchParams): ListQuery {
     return all[0];
   };
 
-  const status = single("status");
+  const status = known.has("status") ? single("status") : undefined;
   if (status !== undefined) {
     if ((TICKET_STATUSES as readonly string[]).includes(status)) query.status = status as TicketStatus;
     else add("status", `must be one of: ${TICKET_STATUSES.join(", ")}`);
@@ -69,4 +71,14 @@ export function parseListQuery(params: URLSearchParams): ListQuery {
 
   errors.throwIfAny();
   return query;
+}
+
+/** "My requests": ?status=&category=&priority=&limit=&cursor= */
+export function parseListQuery(params: URLSearchParams): ListQuery {
+  return parseQuery(params, LIST_PARAMS);
+}
+
+/** The approver's inbox: the same, without a status (it always means "waiting for my approval"). */
+export function parseInboxQuery(params: URLSearchParams): ListQuery {
+  return parseQuery(params, INBOX_PARAMS);
 }

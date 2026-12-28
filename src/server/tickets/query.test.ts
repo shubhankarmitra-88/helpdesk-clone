@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AppError, type FieldErrors } from "@/server/errors";
 import { encodeCursor } from "@/server/tickets/cursor";
-import { parseListQuery } from "@/server/tickets/query";
+import { parseInboxQuery, parseListQuery } from "@/server/tickets/query";
 
 const q = (s: string) => parseListQuery(new URLSearchParams(s));
 const problems = (s: string): FieldErrors => {
@@ -78,5 +78,46 @@ describe("parseListQuery", () => {
     const many = Array.from({ length: 300 }, (_, i) => `k${i}=1`).join("&");
     const fields = problems(many);
     expect(Object.keys(fields).length).toBeLessThanOrEqual(21);
+  });
+});
+
+describe("parseInboxQuery (the approver's inbox)", () => {
+  const inbox = (s: string) => parseInboxQuery(new URLSearchParams(s));
+  const inboxProblems = (s: string): FieldErrors => {
+    try {
+      inbox(s);
+    } catch (e) {
+      return (e as AppError).fields!;
+    }
+    throw new Error("expected the query to be refused");
+  };
+
+  it("has the same defaults", () => {
+    expect(inbox("")).toEqual({ limit: 20 });
+  });
+
+  it("accepts category, priority, limit and cursor", () => {
+    const cursor = encodeCursor({ createdAt: new Date("2026-12-28T10:00:00.123Z"), id: "550e8400-e29b-41d4-a716-446655440000" });
+    expect(inbox(`category=hardware&priority=HIGH&limit=7&cursor=${cursor}`)).toEqual({
+      categoryKey: "hardware", priority: "HIGH", limit: 7, cursor: { createdAt: new Date("2026-12-28T10:00:00.123Z"), id: "550e8400-e29b-41d4-a716-446655440000" },
+    });
+  });
+
+  it("does not accept a status filter: the inbox is always 'waiting for my approval'", () => {
+    expect(inboxProblems("status=DONE")).toEqual({ status: ["is not a filter"] });
+  });
+
+  it("gives one clear message for a status, even when its value is also wrong", () => {
+    expect(inboxProblems("status=nope")).toEqual({ status: ["is not a filter"] });
+    expect(inboxProblems("status=A&status=B")).toEqual({ status: ["is not a filter"] });
+  });
+
+  it("applies the same checks as the ticket list", () => {
+    expect(Object.keys(inboxProblems("priority=x&limit=0&category=A&typo=1&cursor=bad")).sort()).toEqual(["category", "cursor", "limit", "priority", "typo"]);
+    expect(inboxProblems("limit=1&limit=2")).toEqual({ limit: ["can be given only once"] });
+  });
+
+  it("the ticket list still accepts a status (the two lists differ only in this)", () => {
+    expect(parseListQuery(new URLSearchParams("status=DONE")).status).toBe("DONE");
   });
 });

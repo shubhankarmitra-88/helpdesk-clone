@@ -146,6 +146,16 @@ export async function createTicket(
   }
 }
 
+/**
+ * One ticket as the API shows it, with NO permission check. Only for code that has just run an action the policy allowed
+ * (for example an approval). Everything else must use getTicket.
+ */
+export async function loadTicketDto(db: PrismaClient, code: string): Promise<TicketDto> {
+  const row = await db.ticket.findUnique({ where: { code }, include: WITH_NAMES });
+  if (!row) throw new AppError("NOT_FOUND", "Ticket not found");
+  return toTicketDto(row);
+}
+
 /** One ticket, if the person may see it. A ticket they may not see is a 404, the same as one that does not exist. */
 export async function getTicket(db: PrismaClient, actor: PolicyUser, code: string): Promise<TicketDto> {
   if (!CODE.test(code)) throw new AppError("NOT_FOUND", "Ticket not found");
