@@ -10,7 +10,9 @@ const { handle, json, resolveRequestId } = await import("@/server/http");
 const req = (path = "/api/x", headers: Record<string, string> = {}) =>
   new Request(`http://localhost${path}`, { headers });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 describe("resolveRequestId", () => {
   it("reuses a safe incoming id", () => {

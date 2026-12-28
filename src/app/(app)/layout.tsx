@@ -1,5 +1,7 @@
 import { Sidebar } from "@/components/sidebar";
 
+// The layout is static on purpose: it is not a security boundary (Next.js renders pages separately).
+// Each page checks the user itself and wraps its request-time work in its own <Suspense>.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
