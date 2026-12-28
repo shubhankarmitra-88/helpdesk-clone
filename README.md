@@ -40,8 +40,9 @@ Needs Docker. Postgres 17 runs on `127.0.0.1:5432`.
 ```bash
 cp .env.example .env.local
 npm run db:up        # start Postgres (creates `helpdesk` and `helpdesk_test`)
-npm run db:migrate   # create/apply migrations to the dev database
-npm run db:seed      # demo groups and users (idempotent, all @helpdesk.test)
+npm run db:migrate   # create/apply migrations to the dev database AND regenerate the Prisma client (restart `npm run dev` afterwards)
+npm run db:seed:catalog # request types (7 categories, 28 sub-categories). Safe for production: no users, only adds what is missing. `-- --overwrite` resets rows to the defaults
+npm run db:seed      # catalog + demo groups and users (idempotent, all @helpdesk.test)
 npm run test:db      # tests including database integration (needs the test DB migrated)
 npm run db:down
 ```

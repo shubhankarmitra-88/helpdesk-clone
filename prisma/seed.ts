@@ -1,4 +1,5 @@
 // Run with: npm run db:seed   (needs the database from `npm run db:up` and migrations applied)
+import { seedCatalog } from "@/server/catalog/seed";
 import { createDb } from "@/server/db";
 import { assertSafeToSeed, seedDemoData } from "@/server/seed/seed";
 
@@ -14,8 +15,9 @@ async function main() {
   assertSafeToSeed(process.env);
   const db = createDb(process.env.DATABASE_URL);
   try {
+    const catalog = await seedCatalog(db); // the request types, so the demo has a working form
     const summary = await seedDemoData(db);
-    console.log(`Seeded ${summary.groups} groups and ${summary.users} demo users (all @helpdesk.test).`);
+    console.log(`Seeded ${catalog.categories} categories, ${summary.groups} groups and ${summary.users} demo users (all @helpdesk.test).`);
   } finally {
     await db.$disconnect();
   }

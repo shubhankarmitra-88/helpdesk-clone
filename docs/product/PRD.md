@@ -72,6 +72,8 @@ Give employees one place to raise IT, DevOps, HR and Admin requests in plain lan
 | Account / Password | Account Locked, MFA / 2FA, Password Reset, SSO Issue | None | No notice shown |
 | Other | None | None | No notice shown |
 
+**Routing (decided when building C1):** the first six categories go to the IT Help Desk group; "Other" goes to HR. Approval applies to Hardware, Software / License and System / Tool Access only. Each category and sub-category has a stable `key` slug used by the API and by tickets; names can change.
+
 Rules seen: sub-category is required except for "Other". Approval applies to the first three categories (resource requests). Break/fix categories go straight to the resolver team (inferred from the missing notice).
 
 ### 3.7 Status and filter values (verified)

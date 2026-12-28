@@ -14,7 +14,8 @@ Date: 2026-12-24 · Source: `docs/product/PRD.md`, `docs/engineering/TECH_DESIGN
 | B1 Google sign-in, B2 demo login | Done (review/merge pending) | Built together. Auth.js v5 beta pinned. Also added: auth guards, static shell |
 | B3 `can()` policy | Done (in review) | `policy.ts` + status groups. 20 mutation checks, ESLint rule against role checks elsewhere. Decisions in TECH_DESIGN §4 |
 | B4 route guard helper | Done (in review) | `handleAuthed()` + `GET /api/me`; `guard-scan.ts` audits pages, routes and server actions; tests written first |
-| C1 onward | Not started | |
+| C1 catalog | Done (in review) | `Category`/`SubCategory` tables, JSON field schemas, seed (production-safe, adds only), `GET /api/catalog`. Tests first. Decisions: `needsApproval` for Hardware/Software/Access only; "Other" goes to HR; stable `key` slugs |
+| C2 onward | Not started | |
 
 Extra shift-left checks added along the way (see `docs/engineering/shift-left.md`): `check:lock`, `smoke`, `check:shell`, an ESLint rule for test hooks, and `guards.test.ts`.
 

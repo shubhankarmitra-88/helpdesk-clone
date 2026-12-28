@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { createDb } from "@/server/db";
+import { resetDb } from "@/server/testing/reset-db";
 
 // Runs only when TEST_DATABASE_URL points at a migrated database (see README / CI).
 const url = process.env.TEST_DATABASE_URL;
@@ -10,12 +11,10 @@ describe.skipIf(!url)("database (integration)", () => {
 
   beforeAll(async () => {
     db = createDb(url);
-    await db.user.deleteMany();
-    await db.group.deleteMany();
+    await resetDb(db);
   });
   afterAll(async () => {
-    await db.user.deleteMany();
-    await db.group.deleteMany();
+    await resetDb(db);
     await db.$disconnect();
   });
 
