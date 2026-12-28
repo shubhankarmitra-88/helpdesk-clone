@@ -1,11 +1,15 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { auditSources } from "@/server/auth/guard-scan";
 
 /**
- * Structural guard. A layout cannot protect its pages: Next.js renders them separately, so a page
- * still runs (and can fetch data) even when the layout redirects. Every page and API route must
- * check the user itself. This test fails when someone adds one that does not.
+ * Structural guard. A layout cannot protect its pages: Next.js renders them separately, so a page still runs
+ * (and can fetch data) even when the layout redirects. So:
+ * - every page calls requireUser() / getCurrentUser() itself,
+ * - every API route exports each HTTP method through handleAuthed() (401 for anonymous users, optional permission),
+ * - every server action file checks the user.
+ * This test fails when someone adds one that does not. The scanner itself is tested in guard-scan.test.ts.
  */
 const SRC = join(process.cwd(), "src");
 
@@ -15,35 +19,34 @@ function walk(dir: string): string[] {
     return statSync(full).isDirectory() ? walk(full) : [full];
   });
 }
-const files = walk(join(SRC, "app")).map((f) => relative(SRC, f).split("\\").join("/"));
 
-// Pages that are public on purpose.
-const PUBLIC_PAGES = new Set(["app/login/page.tsx"]);
-// Routes that are public on purpose (the proxy also lets these through).
-const PUBLIC_ROUTES = new Set(["app/api/health/route.ts", "app/api/auth/[...nextauth]/route.ts"]);
+const sources: Record<string, string> = {};
+for (const file of walk(SRC)) {
+  const rel = relative(SRC, file).split("\\").join("/");
+  if (!/\.(ts|tsx)$/.test(rel) || /\.test\.(ts|tsx)$/.test(rel) || rel.startsWith("generated/")) continue;
+  sources[rel] = readFileSync(file, "utf8");
+}
 
-const GUARD = /\b(requireUser|getCurrentUser)\s*\(/;
-const read = (f: string) => readFileSync(join(SRC, f), "utf8");
+// Public on purpose. Keep these lists short. Each entry must exist (checked below).
+const publicPages = new Set(["app/login/page.tsx"]);
+const publicRoutes = new Set(["app/api/health/route.ts", "app/api/auth/[...nextauth]/route.ts"]);
+const publicActionFiles = new Set(["app/login/actions.ts", "app/(app)/actions.ts"]);
 
-describe("every page and API route checks the user", () => {
-  const pages = files.filter((f) => /(^|\/)page\.tsx$/.test(f) && !PUBLIC_PAGES.has(f));
-  const routes = files.filter((f) => /(^|\/)route\.ts$/.test(f) && !PUBLIC_ROUTES.has(f));
-
-  it("finds the pages (so this test cannot pass by scanning nothing)", () => {
-    expect(pages).toEqual(expect.arrayContaining(["app/(app)/page.tsx", "app/(app)/design/page.tsx"]));
-    expect(files).toContain("app/login/page.tsx");
+describe("every page, API route and server action checks the user", () => {
+  it("finds the real files (so this test cannot pass by scanning nothing)", () => {
+    expect(Object.keys(sources)).toEqual(
+      expect.arrayContaining(["app/(app)/page.tsx", "app/(app)/design/page.tsx", "app/login/page.tsx", "app/api/health/route.ts", "app/login/actions.ts"]),
+    );
   });
 
-  it.each(pages)("page %s calls requireUser()", (file) => {
-    expect(read(file)).toMatch(GUARD);
-  });
-
-  it.each(routes.length ? routes : ["(none yet)"])("route %s checks the user", (file) => {
-    if (file === "(none yet)") return;
-    expect(read(file)).toMatch(GUARD);
+  it("has no page, route or server action without the guard", () => {
+    const violations = auditSources(sources, { publicPages, publicRoutes, publicActionFiles });
+    expect(violations, violations.map((v) => `${v.file}: ${v.detail}`).join("\n")).toEqual([]);
   });
 
   it("keeps the public allow-lists small and real", () => {
-    for (const f of [...PUBLIC_PAGES, ...PUBLIC_ROUTES]) expect(files, `${f} no longer exists; remove it from the allow-list`).toContain(f);
+    for (const f of [...publicPages, ...publicRoutes, ...publicActionFiles]) {
+      expect(Object.keys(sources), `${f} no longer exists; remove it from the allow-list`).toContain(f);
+    }
   });
 });

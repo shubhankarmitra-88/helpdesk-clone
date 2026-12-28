@@ -83,6 +83,15 @@ async function phaseProduction() {
     res = await get("/api/tickets");
     const json = await res.json().catch(() => null);
     record("GET /api/tickets signed out is 401 JSON, not a redirect", res.status === 401 && json?.error?.code === "UNAUTHENTICATED", `status ${res.status}`);
+    record(
+      "the proxy's 401 uses the shared error shape (requestId in body and x-request-id header, and they match)",
+      typeof json?.error?.requestId === "string" && json.error.requestId === res.headers.get("x-request-id"),
+      `body requestId ${json?.error?.requestId}, header ${res.headers.get("x-request-id")}`,
+    );
+
+    res = await get("/api/me");
+    const me = await res.json().catch(() => null);
+    record("GET /api/me signed out is 401 JSON", res.status === 401 && me?.error?.code === "UNAUTHENTICATED", `status ${res.status}`);
 
     res = await get("/api/health");
     const health = await res.json().catch(() => null);
