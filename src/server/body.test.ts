@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_BODY_BYTES, readJsonObject } from "@/server/body";
+import { MAX_BODY_BYTES, readJsonObject, readOptionalJsonObject } from "@/server/body";
 import { AppError } from "@/server/errors";
 
 const post = (body: BodyInit | null, headers: Record<string, string> = { "content-type": "application/json" }, extra: RequestInit = {}) =>
@@ -144,5 +144,47 @@ describe("readJsonObject: bad JSON", () => {
   it("never repeats what was sent", async () => {
     const error = await fail(post('{"password": "SECRET-VALUE-123", oops'));
     expect(JSON.stringify([error.message, error.fields])).not.toContain("SECRET-VALUE-123");
+  });
+});
+
+describe("readOptionalJsonObject (a body that may be left out, like the one of 'approve')", () => {
+  const optional = (request: Request) => readOptionalJsonObject(request);
+
+  it("returns {} when there is no body at all, with or without a content type", async () => {
+    expect(await optional(new Request("http://localhost/api/x", { method: "POST" }))).toEqual({});
+    expect(await optional(post(null, {}))).toEqual({});
+    expect(await optional(post(null))).toEqual({});
+  });
+
+  it("returns {} for a body that is only spaces or empty text", async () => {
+    expect(await optional(post("", {}))).toEqual({});
+    expect(await optional(post("   \n", { "content-type": "application/json" }))).toEqual({});
+  });
+
+  it("reads a JSON object when there is one, with the same rules as readJsonObject", async () => {
+    expect(await optional(json({ expectedVersion: 3 }))).toEqual({ expectedVersion: 3 });
+    await expect(optional(post("[1]"))).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(optional(post("{oops"))).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(optional(post("{}", { "content-type": "text/plain" }))).rejects.toMatchObject({ code: "UNSUPPORTED_TYPE" });
+  });
+
+  it("still refuses a body that is too large", async () => {
+    await expect(optional(post(`{"t":"${"x".repeat(MAX_BODY_BYTES)}"}`))).rejects.toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+  });
+
+  it("refuses by the declared content-length without reading the body", async () => {
+    const request = post("{}", { "content-type": "application/json", "content-length": String(MAX_BODY_BYTES + 1) });
+    await expect(optional(request)).rejects.toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+    expect(request.bodyUsed).toBe(false);
+  });
+
+  it("still refuses a stream that grows past the limit, even without a content type that says so", async () => {
+    const chunk = new Uint8Array(16 * 1024).fill(120);
+    const { body } = stream(Array.from({ length: 100 }, () => chunk));
+    await expect(optional(post(body, { "content-type": "application/json" }, { duplex: "half" } as RequestInit))).rejects.toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+  });
+
+  it("does not hide a body that is present but has the wrong content type behind the 'no body' answer", async () => {
+    await expect(optional(post("hello", { "content-type": "text/plain" }))).rejects.toMatchObject({ code: "UNSUPPORTED_TYPE" });
   });
 });

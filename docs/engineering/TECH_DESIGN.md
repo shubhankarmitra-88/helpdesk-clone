@@ -25,8 +25,8 @@ All routes are new (greenfield). REST-style route handlers under `/api`, JSON, Z
 | | `POST /api/tickets/:code/withdraw` | |
 | | `POST /api/tickets/:code/priority` | requester (with note) or resolver |
 | | `POST /api/tickets/:code/reopen` | Phase 2 |
-| Approvals | `GET /api/approvals` | my inbox |
-| | `POST /api/tickets/:code/approve` · `/reject` · `/request-changes` | reason required for the last two |
+| Approvals | `GET /api/approvals` | my inbox (built in D1): requests waiting for my approval, longest first. Filters `category`, `priority`; `limit` 1-50; opaque `cursor`; no `status` filter. 403 for people who cannot approve |
+| | `POST /api/tickets/:code/approve` · `/reject` · `/request-changes` | built in D1. Body optional for approve; `{ reason }` required for the other two; optional `expectedVersion`. Answers `{ ticket }`. Order of errors: 404 (cannot see it), 403 (may not do it), 409 (wrong state or stale version), 400 (bad input) |
 | Resolver | `GET /api/queue` | by group, unassigned, mine |
 | | `POST /api/tickets/:code/assign` · `/status` | |
 | Comments | `GET/POST /api/tickets/:code/comments` | `visibility: public \| internal` |
@@ -126,6 +126,7 @@ Roles: `requester` (everyone), `approver` (anyone who is a manager), `resolver` 
 
 **Decisions made when building `server/auth/policy.ts` (B3):** these go beyond the table above.
 - **Approver (built in C5):** the requester's manager if that person is active and holds APPROVER or LEAD; otherwise the lead of the category's resolver group (the CREATED history line records `approverSource`: `manager` or `group_lead`); otherwise the request is refused with 409 `NO_APPROVER`. Nobody approves their own request. The policy accepts a LEAD as a chosen approver. The weak point: the same lead can approve and then work the ticket.
+- **Decisions (built in D1):** the chosen approver, or a person who acts for them, can approve, reject or request changes. A decision is one `applyTransition()` call, so it is one transaction and one winner when two people act at once. The inbox shows the requests of the approvers who handed their approvals to the user, plus the user's own. The delegate list (`actingForApproverIds`) is not filled by any code yet; it comes with the availability step.
 - Staff of a group see a ticket only after it is routed to the group (`routed`). A request that still waits for the manager's approval can be sensitive.
 - Admin is read-only on tickets: view, and read internal comments. Admin cannot approve, edit, assign, reassign or comment. This keeps separation of duties.
 - "Lead can reassign" is its own action, `ticket:reassign`. A resolver can pick a ticket up (`ticket:assign`); giving it to someone else needs a lead.

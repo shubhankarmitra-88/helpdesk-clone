@@ -33,24 +33,11 @@ async function readLimited(request: Request, maxBytes: number): Promise<Uint8Arr
   return bytes;
 }
 
-/**
- * Reads a JSON object from a request body, safely.
- * - The content type must be application/json (415 otherwise). It is checked before the body is read.
- * - The body may be at most `maxBytes` (default 64 KB, counted in bytes): 413 otherwise. A declared content-length that
- *   is too large is refused without reading, and a stream is cut off as soon as it passes the limit.
- * - It must be valid UTF-8 and valid JSON, and the top level must be an object: 400 otherwise.
- * Errors never repeat what was sent.
- */
-export async function readJsonObject(request: Request, options: { maxBytes?: number } = {}): Promise<Record<string, unknown>> {
-  const maxBytes = options.maxBytes ?? MAX_BODY_BYTES;
+const EMPTY_BYTES = new Set([0x20, 0x09, 0x0a, 0x0d]); // space, tab, line feed, carriage return
+const isBlank = (bytes: Uint8Array) => bytes.every((b) => EMPTY_BYTES.has(b));
 
-  if (!isJson(request.headers.get("content-type"))) throw new AppError("UNSUPPORTED_TYPE", "The request body must be application/json.");
-
-  const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > maxBytes) throw new AppError("PAYLOAD_TOO_LARGE", `The request body is larger than ${maxBytes} bytes.`);
-
-  const bytes = await readLimited(request, maxBytes);
-
+/** UTF-8 bytes to a JSON object. Errors never repeat what was sent. */
+function parseJsonObject(bytes: Uint8Array): Record<string, unknown> {
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -67,4 +54,36 @@ export async function readJsonObject(request: Request, options: { maxBytes?: num
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new AppError("VALIDATION", "The request body must be a JSON object.");
   return parsed as Record<string, unknown>;
+}
+
+const tooLarge = (maxBytes: number) => new AppError("PAYLOAD_TOO_LARGE", `The request body is larger than ${maxBytes} bytes.`);
+
+/**
+ * Reads a JSON object from a request body, safely.
+ * - The content type must be application/json (415 otherwise). It is checked before the body is read.
+ * - The body may be at most `maxBytes` (default 64 KB, counted in bytes): 413 otherwise. A declared content-length that
+ *   is too large is refused without reading, and a stream is cut off as soon as it passes the limit.
+ * - It must be valid UTF-8 and valid JSON, and the top level must be an object: 400 otherwise.
+ * Errors never repeat what was sent.
+ */
+export async function readJsonObject(request: Request, options: { maxBytes?: number } = {}): Promise<Record<string, unknown>> {
+  const maxBytes = options.maxBytes ?? MAX_BODY_BYTES;
+  if (!isJson(request.headers.get("content-type"))) throw new AppError("UNSUPPORTED_TYPE", "The request body must be application/json.");
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) throw tooLarge(maxBytes);
+  return parseJsonObject(await readLimited(request, maxBytes));
+}
+
+/**
+ * Like readJsonObject, but the body may be left out: no body, or only spaces, gives {}. Used by actions that need no
+ * input (for example "approve"). A body that is there follows the same rules: JSON content type, size limit, valid JSON object.
+ */
+export async function readOptionalJsonObject(request: Request, options: { maxBytes?: number } = {}): Promise<Record<string, unknown>> {
+  const maxBytes = options.maxBytes ?? MAX_BODY_BYTES;
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) throw tooLarge(maxBytes);
+  const bytes = await readLimited(request, maxBytes);
+  if (isBlank(bytes)) return {};
+  if (!isJson(request.headers.get("content-type"))) throw new AppError("UNSUPPORTED_TYPE", "The request body must be application/json.");
+  return parseJsonObject(bytes);
 }
