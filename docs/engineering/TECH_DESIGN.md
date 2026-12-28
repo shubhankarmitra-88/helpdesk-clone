@@ -95,7 +95,7 @@ ChatSession(id, user_id) / ChatMessage(id, session_id, role, content, tool_calls
 - `Ticket.code` from a Postgres sequence → `TN-000001`. Never reused.
 - `Ticket.version` = optimistic lock. Concurrent edit or approve returns 409.
 - `Ticket.step_entered_at` drives wait-time display and nudge eligibility.
-- `extra` is JSONB validated by `Category.field_schema`. Tradeoff: flexible, but no SQL-level constraints. Accept; validate in service.
+- `extra` is JSONB validated by `Category.field_schema` through `validateExtra()` (`src/server/catalog/validate.ts`). It rejects unknown keys, control characters (Postgres cannot store NUL) and type mismatches, never coerces, and reports all problems at once under `extra.<key>`. Tradeoff: flexible, but no SQL-level constraints. Accept; validate in service.
 - Soft delete only (`deleted_at`). No hard delete of tickets, comments or audit.
 - Indexes: `(requester_id, created_at)`, `(group_id, status)`, `(approver_id, status)`, `(assignee_id, status)`, GIN on `to_tsvector(title||description)` for search.
 - **Migration:** all new tables. Seed: groups, 7 categories with sub-categories and field schemas from PRD §3.6, step policies, demo users.
