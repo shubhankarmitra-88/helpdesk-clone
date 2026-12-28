@@ -52,6 +52,7 @@ export const TICKET_ACTIONS = [
   "ticket:assign",
   "ticket:reassign",
   "ticket:change_status",
+  "ticket:close",
   "ticket:change_priority",
   "ticket:nudge",
   "ticket:escalate",
@@ -121,6 +122,7 @@ const TICKET_RULES: Record<TicketAction, (u: PolicyUser, t: PolicyTicket) => boo
   "ticket:assign": staffCanAct, // pick a ticket up. Giving it to someone else is ticket:reassign.
   "ticket:reassign": (u, t) => t.routed && isLeadOfGroup(u, t),
   "ticket:change_status": staffCanAct,
+  "ticket:close": (u, t) => isOwner(u, t) && t.status === "RESOLVED", // the requester confirms that the problem is solved
   "ticket:change_priority": (u, t) => !isTerminal(t.status) && (isOwner(u, t) || staffCanAct(u, t)),
   "ticket:nudge": (u, t) => !isTerminal(t.status) && (isOwner(u, t) || isWatcher(u, t)),
   "ticket:escalate": (u, t) => !isTerminal(t.status) && isOwner(u, t),
@@ -145,6 +147,14 @@ export function can(user: PolicyUser, action: Action, ticket?: PolicyTicket): bo
     return TICKET_RULES[action](user, ticket);
   }
   return false; // unknown action
+}
+
+/**
+ * May this user be given the ticket? True for an active resolver or lead of the ticket's group.
+ * The workflow asks this when a lead reassigns a ticket (role checks live in this file only).
+ */
+export function isAssignable(user: PolicyUser, ticket: PolicyTicket): boolean {
+  return isActive(user) && isStaffOfGroup(user, ticket);
 }
 
 const FORBIDDEN_MESSAGE = "You are not allowed to do that.";

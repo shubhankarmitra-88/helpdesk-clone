@@ -51,7 +51,7 @@ All routes are new (greenfield). REST-style route handlers under `/api`, JSON, Z
 ## 2. Service changes
 | Service | Responsibility | Key decision |
 |---|---|---|
-| `workflow` | State machine: allowed transitions, who may do them, side effects | Single function `transition(ticket, event, actor)`. No status is set anywhere else. |
+| `workflow` | State machine: allowed transitions, who may do them, side effects | `planTransition()` decides (pure, no database); `applyTransition()` runs the plan in one transaction: ticket update with a version check, then the history lines. No status is set anywhere else (`src/server/workflow/guards.test.ts` fails otherwise). |
 | `tickets` | Create/edit/list; validate extra fields against admin-defined schema | Field schema is data (JSON schema), so new categories need no deploy. |
 | `routing` | Category → approval rule + resolver group | Rules read from DB, cached 60 s. |
 | `approvals` | Approver lookup (manager), delegate, decision | Approver is **snapshotted** on the ticket at creation. |
@@ -83,7 +83,7 @@ Ticket(id, code*, title, description, priority, status, category_id, sub_categor
        step_entered_at, routed_at?, version int, created_at, updated_at, resolved_at?)
 Comment(id, ticket_id, author_id, body, visibility, edited_at, deleted_at)
 Attachment(id, ticket_id, comment_id?, key, name, size, mime, scan_status)
-AuditEvent(id, ticket_id, actor_id?, type, from_status?, to_status?, diff jsonb?, created_at)   -- immutable: a trigger rejects UPDATE and DELETE
+AuditEvent(id, seq, ticket_id, actor_id?, type, from_status?, to_status?, diff jsonb?, created_at)   -- immutable: a trigger rejects UPDATE and DELETE
 Nudge(id, ticket_id, step, from_user_id, to_user_id, message, channel, seq, escalated, created_at)
 StepPolicy(id, step, priority, nudge_after_min, repeat_every_min, max_nudges, escalate_to)
 Notification(id, user_id, ticket_id, type, payload, read_at)
@@ -113,6 +113,7 @@ Roles: `requester` (everyone), `approver` (anyone who is a manager), `resolver` 
 | View ticket | requester, approver (or their delegate), watchers, staff of the ticket's group **once the ticket is routed to the group**, admin |
 | View **internal** comment | resolver of ticket's group, lead, admin only |
 | Edit ticket | requester, and status ∈ {Waiting for approval, Pending Assignment, Needs changes} |
+| Close (confirm solved) | requester, status = Resolved |
 | Withdraw | requester, status not Resolved/Done |
 | Approve / reject / request changes | the snapshotted approver or their active delegate; status = Waiting for approval; never the requester (self-approval blocked) |
 | Assign (pick up) / change status | resolver or lead of the ticket's group, once routed |

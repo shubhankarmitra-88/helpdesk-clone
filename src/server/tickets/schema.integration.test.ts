@@ -272,11 +272,38 @@ describe.skipIf(!url)("ticket tables (integration)", () => {
       expect(e).toMatchObject({ actorId: null, fromStatus: null, toStatus: null, diff: null });
     });
 
-    it("lists a ticket's events in order of time", async () => {
+    it("numbers every event with a database sequence (seq), in the order they were written", async () => {
       const t = await newTicket();
       for (const type of ["CREATED", "EDITED", "APPROVED"] as const) await db.auditEvent.create({ data: event(t.id, { type }) });
-      const list = await db.auditEvent.findMany({ where: { ticketId: t.id }, orderBy: { createdAt: "asc" } });
+      const list = await db.auditEvent.findMany({ where: { ticketId: t.id }, orderBy: { seq: "asc" } });
       expect(list.map((e) => e.type)).toEqual(["CREATED", "EDITED", "APPROVED"]);
+      expect(list[1].seq > list[0].seq && list[2].seq > list[1].seq).toBe(true);
+    });
+
+    it("keeps the write order even when the stored times disagree (clocks differ between servers)", async () => {
+      const t = await newTicket();
+      await db.auditEvent.create({ data: event(t.id, { type: "CREATED", createdAt: new Date("2030-01-01T00:00:00Z") }) });
+      await db.auditEvent.create({ data: event(t.id, { type: "EDITED", createdAt: new Date("2020-01-01T00:00:00Z") }) });
+      const list = await db.auditEvent.findMany({ where: { ticketId: t.id }, orderBy: { seq: "asc" } });
+      expect(list.map((e) => e.type)).toEqual(["CREATED", "EDITED"]);
+    });
+
+    it("gives each event a different seq, even for 30 events written by 6 connections at once", async () => {
+      const t = await newTicket();
+      const clients = Array.from({ length: 6 }, () => createDb(url));
+      try {
+        await Promise.all(clients.flatMap((c) => Array.from({ length: 5 }, () => c.auditEvent.create({ data: event(t.id) }))));
+        const seqs = (await db.auditEvent.findMany({ select: { seq: true } })).map((e) => e.seq);
+        expect(new Set(seqs).size).toBe(30);
+      } finally {
+        await Promise.all(clients.map((c) => c.$disconnect()));
+      }
+    });
+
+    it("never lets the seq be changed (the audit log is immutable)", async () => {
+      const t = await newTicket();
+      const e = await db.auditEvent.create({ data: event(t.id) });
+      await expect(db.auditEvent.update({ where: { id: e.id }, data: { seq: BigInt(999) } })).rejects.toThrow(/immutable/i);
     });
 
     it("rejects an event for a ticket that does not exist", async () => {
