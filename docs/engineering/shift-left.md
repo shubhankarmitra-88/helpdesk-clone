@@ -28,6 +28,7 @@ Prompt to trigger it: "Fix this and shift left. What could have caught this befo
 | The proxy's 401 had no `requestId`, unlike every other API error | The smoke test checks the shape and that body and header match | `scripts/smoke.mjs` |
 | A running dev server kept an old Prisma client after `prisma generate` and answered 500 ("reading 'findMany'" of undefined) | `getDb()` rebuilds the client when the generated class changes (tested by simulating a regenerate); `db:migrate` now also runs `prisma generate` | `src/server/db.ts`, `src/server/db-singleton.test.ts`, `package.json` |
 | A "rolls back" test failed before any write, so it did not prove the transaction | A test where a LATER write fails after earlier writes succeeded | `src/server/catalog/seed.integration.test.ts` |
+| Text with a NUL character would make the ticket insert fail with a 500 (Postgres cannot store it) | The validator rejects control characters; tests for NUL, DEL, bell, and for tabs/line breaks where they are allowed | `src/server/catalog/validate.test.ts` |
 | Role checks scattered through the code drift from the rules | An ESLint rule bans `roles.includes(...)` and similar outside `policy.ts`; the permission matrix test covers every rule | `eslint.config.mjs`, `src/server/auth/policy.test.ts` |
 | A race test never raced | A deterministic test with a fake database that raises the collision | `src/server/auth/users.test.ts` |
 
