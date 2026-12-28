@@ -16,7 +16,8 @@ Date: 2026-12-24 · Source: `docs/product/PRD.md`, `docs/engineering/TECH_DESIGN
 | B4 route guard helper | Done (in review) | `handleAuthed()` + `GET /api/me`; `guard-scan.ts` audits pages, routes and server actions; tests written first |
 | C1 catalog | Done (in review) | `Category`/`SubCategory` tables, JSON field schemas, seed (production-safe, adds only), `GET /api/catalog`. Tests first. Decisions: `needsApproval` for Hardware/Software/Access only; "Other" goes to HR; stable `key` slugs |
 | C2 field validator | Done (in review) | `validateExtra()` in `src/server/catalog/validate.ts`: required, length (characters), select values, unknown keys, control characters (NUL), no coercion, all errors at once. Tests first, 30/31 mutations caught (1 equivalent) |
-| C3 onward | Not started | |
+| C3 ticket tables | Done (in review) | `Ticket` and `AuditEvent` (migration `add_tickets`): database-made codes `TN-000001` (sequence + function, safe past 999,999), CHECK limits, `version` lock, RESTRICT links, immutable audit log (trigger). Tests first; 35 integration tests, 40 mutation checks on the schema |
+| C4 onward | Not started | |
 
 Extra shift-left checks added along the way (see `docs/engineering/shift-left.md`): `check:lock`, `smoke`, `check:shell`, an ESLint rule for test hooks, and `guards.test.ts`.
 

@@ -29,12 +29,16 @@ Prompt to trigger it: "Fix this and shift left. What could have caught this befo
 | A running dev server kept an old Prisma client after `prisma generate` and answered 500 ("reading 'findMany'" of undefined) | `getDb()` rebuilds the client when the generated class changes (tested by simulating a regenerate); `db:migrate` now also runs `prisma generate` | `src/server/db.ts`, `src/server/db-singleton.test.ts`, `package.json` |
 | A "rolls back" test failed before any write, so it did not prove the transaction | A test where a LATER write fails after earlier writes succeeded | `src/server/catalog/seed.integration.test.ts` |
 | Text with a NUL character would make the ticket insert fail with a 500 (Postgres cannot store it) | The validator rejects control characters; tests for NUL, DEL, bell, and for tabs/line breaks where they are allowed | `src/server/catalog/validate.test.ts` |
+| Postgres `lpad` cuts a number longer than the width, so a naive code generator would repeat a code at ticket 1,000,000 | The code function uses the plain number from one million on; a test sets the sequence to 999,998 and creates three tickets | `prisma/migrations/*_add_tickets`, `src/server/tickets/schema.integration.test.ts` |
+| A foreign-key test passed for the wrong reason: another table blocked the delete | Tests use rows that only the ticket depends on, and a mutation (the key set to CASCADE) must make them fail | `src/server/tickets/schema.integration.test.ts` |
+| Prisma fills in defaults itself, so a missing database default hid | A raw INSERT test (no Prisma) checks code, priority, extra, version and times | `src/server/tickets/schema.integration.test.ts` |
 | Role checks scattered through the code drift from the rules | An ESLint rule bans `roles.includes(...)` and similar outside `policy.ts`; the permission matrix test covers every rule | `eslint.config.mjs`, `src/server/auth/policy.test.ts` |
 | A race test never raced | A deterministic test with a fake database that raises the collision | `src/server/auth/users.test.ts` |
 
 ## Rules of thumb
 
 - A mutation check is part of writing any test: break the code on purpose and confirm a test fails. Survivors are missing tests (C1 found three: sub-category positions, duplicate names, a disconnect that must not leave an unhandled rejection).
+- To mutation-test a DATABASE rule (constraint, trigger, key), change the schema directly (`ALTER TABLE ...`), run the tests, restore, and compare a snapshot of constraints, indexes, triggers and functions before and after.
 - `vi.fn()` hides unhandled rejections (it attaches its own handler). To test "no unhandled rejection", use a plain function.
 - Do not add `use cache` to `getCurrentUser()`. It must stay fresh so a deactivated user loses access at once.
 - Change dependencies with `npx npm@latest install ...`, not npm 11, to keep the lockfile valid.

@@ -33,6 +33,11 @@ model User {
   group     Group?  @relation("GroupMembers", fields: [groupId], references: [id], onDelete: SetNull)
   ledGroups Group[] @relation("GroupLead")
 
+  requestedTickets Ticket[]     @relation("TicketRequester")
+  approvalTickets  Ticket[]     @relation("TicketApprover")
+  assignedTickets  Ticket[]     @relation("TicketAssignee")
+  auditEvents      AuditEvent[] @relation("AuditActor")
+
   @@index([managerId])
   @@index([groupId])
 }
@@ -47,6 +52,7 @@ model Group {
   lead       User?      @relation("GroupLead", fields: [leadId], references: [id], onDelete: SetNull)
   members    User[]     @relation("GroupMembers")
   categories Category[]
+  tickets    Ticket[]
 
   @@index([leadId])
 }
@@ -72,6 +78,7 @@ model Category {
   groupId       String
   group         Group         @relation(fields: [groupId], references: [id], onDelete: Restrict)
   subCategories SubCategory[]
+  tickets       Ticket[]
 
   @@index([groupId])
   @@index([active, position])
@@ -88,8 +95,112 @@ model SubCategory {
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  tickets    Ticket[]
 
   @@unique([categoryId, key])
   @@unique([categoryId, name])
   @@index([categoryId, active, position])
+}
+
+/// Same ten values as src/server/workflow/status.ts (a test compares them).
+enum TicketStatus {
+  WAITING_FOR_APPROVAL
+  NEEDS_CHANGES
+  APPROVED
+  PENDING_ASSIGNMENT
+  ASSIGNED
+  BEING_WORKED_ON
+  RESOLVED
+  DONE
+  WITHDRAWN
+  REJECTED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+/// Same values as src/server/workflow/audit.ts (a test compares them).
+enum AuditEventType {
+  CREATED
+  EDITED
+  STATUS_CHANGED
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+  ROUTED
+  ASSIGNED
+  REASSIGNED
+  PRIORITY_CHANGED
+  WITHDRAWN
+  COMMENTED
+  NUDGED
+  ESCALATED
+}
+
+/// A request. Rules that the database enforces itself (see the migration add_tickets): the code format and its
+/// sequence, title and description limits, version >= 1. Nothing is hard-deleted: every link is RESTRICT.
+model Ticket {
+  id            String       @id @default(uuid())
+  /// "TN-000001". Made by the database (next_ticket_code()), never by the app. Unique and never reused.
+  code          String       @unique @default(dbgenerated("next_ticket_code()"))
+  title         String
+  description   String
+  priority      Priority     @default(MEDIUM)
+  status        TicketStatus
+  /// Values of the category's extra fields, validated by validateExtra() before they are stored.
+  extra         Json         @default("{}")
+  /// Optimistic lock: updateMany({ where: { id, version }, data: { ..., version: { increment: 1 } } }).
+  version       Int          @default(1)
+  /// When the ticket entered its current status (drives wait times and nudges).
+  stepEnteredAt DateTime     @default(now())
+  /// Set once, when the ticket is routed to its group. Never cleared. The permission policy reads it.
+  routedAt      DateTime?
+  resolvedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  requesterId   String
+  requester     User         @relation("TicketRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  /// A snapshot taken at creation: the requester's manager then. Null when the category needs no approval.
+  approverId    String?
+  approver      User?        @relation("TicketApprover", fields: [approverId], references: [id], onDelete: Restrict)
+  assigneeId    String?
+  assignee      User?        @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  /// A snapshot taken at creation: the category's resolver group then.
+  groupId       String
+  group         Group        @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  categoryId    String
+  category      Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subCategoryId String?
+  subCategory   SubCategory? @relation(fields: [subCategoryId], references: [id], onDelete: Restrict)
+
+  auditEvents AuditEvent[]
+
+  @@index([requesterId, createdAt])
+  @@index([groupId, status])
+  @@index([approverId, status])
+  @@index([assigneeId, status])
+}
+
+/// Append-only history of a ticket. A trigger in the database rejects UPDATE and DELETE (migration add_tickets).
+model AuditEvent {
+  id         String         @id @default(uuid())
+  type       AuditEventType
+  fromStatus TicketStatus?
+  toStatus   TicketStatus?
+  /// What changed, for example { "description": { "from": 375, "to": 440 } }. Never ticket text itself in logs.
+  diff       Json?
+  createdAt  DateTime       @default(now())
+
+  ticketId String
+  ticket   Ticket  @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  /// Null for events made by the system (the worker).
+  actorId  String?
+  actor    User?   @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
 }

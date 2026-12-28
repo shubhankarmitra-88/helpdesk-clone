@@ -78,12 +78,12 @@ Group(id, name, lead_id→User)
 UserAvailability(user_id, delegate_id, from, to)
 Category(id, key*, name*, icon, position, group_id→Group (RESTRICT), needs_approval, field_schema jsonb, active)
 SubCategory(id, category_id→Category (RESTRICT), key, name, position, active; unique(category_id,key), unique(category_id,name))
-Ticket(id, code*, title, description, priority, status, category_id, sub_category_id,
-       requester_id, approver_id, assignee_id, group_id, extra jsonb,
-       step_entered_at, version int, created_at, updated_at, resolved_at)
+Ticket(id, code*, title, description, priority, status, category_id, sub_category_id?,
+       requester_id, approver_id?, assignee_id?, group_id, extra jsonb,
+       step_entered_at, routed_at?, version int, created_at, updated_at, resolved_at?)
 Comment(id, ticket_id, author_id, body, visibility, edited_at, deleted_at)
 Attachment(id, ticket_id, comment_id?, key, name, size, mime, scan_status)
-AuditEvent(id, ticket_id, actor_id, type, from_status, to_status, diff jsonb, created_at)   -- append-only
+AuditEvent(id, ticket_id, actor_id?, type, from_status?, to_status?, diff jsonb?, created_at)   -- immutable: a trigger rejects UPDATE and DELETE
 Nudge(id, ticket_id, step, from_user_id, to_user_id, message, channel, seq, escalated, created_at)
 StepPolicy(id, step, priority, nudge_after_min, repeat_every_min, max_nudges, escalate_to)
 Notification(id, user_id, ticket_id, type, payload, read_at)
@@ -92,7 +92,9 @@ ChatSession(id, user_id) / ChatMessage(id, session_id, role, content, tool_calls
 ```
 
 **Decisions:**
-- `Ticket.code` from a Postgres sequence → `TN-000001`. Never reused.
+- `Ticket.code` is made by the database (`next_ticket_code()` on a sequence): `TN-000001`, and the plain number from one million on (Postgres `lpad` would cut a longer number). Unique, never reused; a rolled-back insert leaves a gap.
+- **Built in C3:** enums `TicketStatus` (same 10 values as `workflow/status.ts`), `Priority`, `AuditEventType` (same values as `workflow/audit.ts`); tests compare the lists with the database. `routedAt` is set once when the ticket reaches its group (the policy reads it). `approverId` and `groupId` are snapshots taken at creation.
+- **Rules the database enforces itself:** code format, title 1 to 200 and description 1 to 9900 characters (not only spaces), `version >= 1`, every link RESTRICT (nothing is hard-deleted), and the audit log is immutable (a row trigger raises on UPDATE and DELETE). TRUNCATE is not blocked, so tests can start clean (`resetDb`). A database owner can still drop the trigger: it guards against bugs and accidents, not a malicious DBA.
 - `Ticket.version` = optimistic lock. Concurrent edit or approve returns 409.
 - `Ticket.step_entered_at` drives wait-time display and nudge eligibility.
 - `extra` is JSONB validated by `Category.field_schema` through `validateExtra()` (`src/server/catalog/validate.ts`). It rejects unknown keys, control characters (Postgres cannot store NUL) and type mismatches, never coerces, and reports all problems at once under `extra.<key>`. Tradeoff: flexible, but no SQL-level constraints. Accept; validate in service.
