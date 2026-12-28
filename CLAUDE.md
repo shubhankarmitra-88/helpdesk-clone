@@ -26,7 +26,8 @@ Prompt that triggers this: "Fix this and shift left. What could have caught this
 Add that, and show me that it fails without your fix."
 
 Checks that already exist (do not duplicate; extend them):
-- `src/server/auth/guards.test.ts`: every page and API route must call `requireUser()` / `getCurrentUser()`.
+- `src/server/auth/guards.test.ts` (scanner: `guard-scan.ts`): every page calls `requireUser()` / `getCurrentUser()`; every non-public API
+  route exports each method through `handleAuthed()`; every server action file checks the user. New API routes use `handleAuthed`.
 - Mutation checks on new tests: break the code on purpose, confirm a test fails.
 - CI (`.github/workflows/ci.yml`): lockfile check, lint, typecheck, db migrate, tests, build, smoke.
 - `scripts/smoke.mjs` (`npm run smoke`): starts the BUILT app and sends real requests. Catches bugs that
