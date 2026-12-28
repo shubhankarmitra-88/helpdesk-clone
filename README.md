@@ -26,9 +26,14 @@ Needs Docker. Postgres 17 runs on `127.0.0.1:5432`.
 cp .env.example .env.local
 npm run db:up        # start Postgres (creates `helpdesk` and `helpdesk_test`)
 npm run db:migrate   # create/apply migrations to the dev database
+npm run db:seed      # demo groups and users (idempotent, all @helpdesk.test)
 npm run test:db      # tests including database integration (needs the test DB migrated)
 npm run db:down
 ```
 
 Migrate the test database once: `DATABASE_URL=postgresql://helpdesk:helpdesk@localhost:5432/helpdesk_test npm run db:deploy`.
+Demo data: 4 groups (IT Help Desk, DevOps, HR, Admin) and 13 users defined in `src/server/seed/demo-data.ts`
+(admin, VP, manager, 2 requesters, a lead and an agent per group). Emails use the reserved `.test` domain.
+Seeding again resets these demo records and never deletes other data. It refuses to run with `NODE_ENV=production`.
+
 Without `TEST_DATABASE_URL`, `npm test` skips the integration tests.
