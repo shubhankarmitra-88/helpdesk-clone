@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DecisionPanel } from "@/components/approvals/decision-panel";
 import { MetaGrid } from "@/components/tickets/meta-grid";
 import { Stepper } from "@/components/tickets/stepper";
+import { TicketActions } from "@/components/tickets/ticket-actions";
 import { Timeline } from "@/components/tickets/timeline";
 import { Badge } from "@/components/ui/badge";
 import { PRIORITY_LABEL, PRIORITY_TONE, STATUS_LABEL, STATUS_TONE } from "@/lib/ticket-labels";
@@ -11,9 +12,9 @@ import type { TicketDetail } from "@/server/tickets/detail";
 
 const heading = "mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground";
 
-/** The ticket page from its data. Only the decision panel is interactive; the other actions come in later steps. */
+/** The ticket page from its data. Only the decision panel and the actions are interactive. */
 export function TicketDetailView({ detail }: { detail: TicketDetail }) {
-  const { ticket, fields, timeline, approved, canDecide, isApprover } = detail;
+  const { ticket, fields, timeline, approved, canDecide, isApprover, canEdit, canWithdraw, fieldDefs } = detail;
   return (
     <article className="mx-auto max-w-[870px] space-y-5">
       <Link href={isApprover ? "/approvals" : "/"} className="inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Back</Link>
@@ -27,6 +28,7 @@ export function TicketDetailView({ detail }: { detail: TicketDetail }) {
       </header>
       <Stepper steps={stepsFor(ticket, approved)} />
       {canDecide && <DecisionPanel code={ticket.code} version={ticket.version} />}
+      <TicketActions ticket={ticket} fields={fieldDefs} canEdit={canEdit} canWithdraw={canWithdraw} />
       <MetaGrid ticket={ticket} />
       <section>
         <h2 className={heading}>Description</h2>

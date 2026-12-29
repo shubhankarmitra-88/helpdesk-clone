@@ -22,7 +22,7 @@ import type { TicketStatus } from "@/server/workflow/status";
  *   4. VALIDATION      the input (reason, new assignee) is wrong (400)
  */
 
-export const TRANSITION_EVENTS = ["approve", "reject", "request_changes", "resubmit", "assign", "reassign", "start", "resolve", "close", "withdraw"] as const;
+export const TRANSITION_EVENTS = ["approve", "reject", "request_changes", "resubmit", "edit", "assign", "reassign", "start", "resolve", "close", "withdraw"] as const;
 export type TransitionEventType = (typeof TRANSITION_EVENTS)[number];
 
 export type TransitionEvent =
@@ -30,12 +30,17 @@ export type TransitionEvent =
   | { type: "reject"; reason: string }
   | { type: "request_changes"; reason: string }
   | { type: "resubmit" }
+  // `read` checks and returns the new values. It runs only after the person and the status are accepted.
+  | { type: "edit"; read: () => TicketValues }
   | { type: "assign" } // pick the ticket up (the actor becomes the assignee)
   | { type: "reassign"; assigneeId: string } // a lead gives it to someone else
   | { type: "start" }
   | { type: "resolve" }
   | { type: "close" } // the requester confirms the problem is solved
   | { type: "withdraw" };
+
+/** What the requester may change. */
+export type TicketValues = { title: string; description: string; extra: Record<string, string> };
 
 /** The parts of a ticket row the machine needs. */
 export type TransitionTicket = {
@@ -49,12 +54,15 @@ export type TransitionTicket = {
   routedAt: Date | null;
   resolvedAt: Date | null;
   watcherIds?: readonly string[];
+  title?: string;
+  description?: string;
+  extra?: unknown;
 };
 
 export type AuditDraft = { type: AuditEventType; fromStatus: TicketStatus | null; toStatus: TicketStatus | null; diff?: Record<string, unknown> };
 
 /** Only the columns that change. `version` is not here: applyTransition adds one. */
-export type TicketPatch = { status?: TicketStatus; stepEnteredAt?: Date; routedAt?: Date; resolvedAt?: Date; assigneeId?: string | null };
+export type TicketPatch = Partial<TicketValues> & { status?: TicketStatus; stepEnteredAt?: Date; routedAt?: Date; resolvedAt?: Date; assigneeId?: string | null };
 
 export type TransitionPlan = { to: TicketStatus; patch: TicketPatch; audit: AuditDraft[] };
 
@@ -79,6 +87,17 @@ function cleanReason(value: unknown): string {
 
 /** A change of status: sets the new status and restarts the step timer. */
 const moveTo = (to: TicketStatus, now: Date): TicketPatch => ({ status: to, stepEnteredAt: now });
+
+/** What changed. A long text is recorded as two lengths, never as the text itself. */
+function editDiff(before: TransitionTicket, after: TicketValues): Record<string, unknown> {
+  const old = (before.extra ?? {}) as Record<string, unknown>;
+  const fields = [...new Set([...Object.keys(old), ...Object.keys(after.extra)])].filter((key) => old[key] !== after.extra[key]);
+  return {
+    ...(before.title !== after.title ? { title: { from: before.title, to: after.title } } : {}),
+    ...(before.description !== after.description ? { description: { from: countCharacters(before.description ?? ""), to: countCharacters(after.description) } } : {}),
+    ...(fields.length > 0 ? { fields } : {}),
+  };
+}
 
 type Rule = {
   /** The event is valid only from these statuses. */
@@ -125,6 +144,23 @@ const RULES: Record<TransitionEventType, Rule> = {
     from: ["NEEDS_CHANGES"],
     action: "ticket:edit", // the requester may edit while changes are needed, and sends it back
     plan: ({ now }) => ({ to: "WAITING_FOR_APPROVAL", patch: moveTo("WAITING_FOR_APPROVAL", now), audit: [{ type: "STATUS_CHANGED", fromStatus: "NEEDS_CHANGES", toStatus: "WAITING_FOR_APPROVAL" }] }),
+  },
+
+  edit: {
+    from: ["WAITING_FOR_APPROVAL", "NEEDS_CHANGES", "PENDING_ASSIGNMENT"],
+    action: "ticket:edit",
+    plan: ({ ticket, now }, event: Extract<TransitionEvent, { type: "edit" }>) => {
+      const values = event.read();
+      const diff = editDiff(ticket, values);
+      const changed = Object.keys(diff).length > 0;
+      const audit: AuditDraft[] = changed ? [{ type: "EDITED", fromStatus: ticket.status, toStatus: ticket.status, diff }] : [];
+      // A returned request goes back to the approver with the same action, so nobody forgets the second step.
+      if (ticket.status === "NEEDS_CHANGES") {
+        audit.push({ type: "STATUS_CHANGED", fromStatus: "NEEDS_CHANGES", toStatus: "WAITING_FOR_APPROVAL" });
+        return { to: "WAITING_FOR_APPROVAL", patch: { ...(changed ? values : {}), ...moveTo("WAITING_FOR_APPROVAL", now) }, audit };
+      }
+      return { to: ticket.status, patch: changed ? values : {}, audit };
+    },
   },
 
   assign: {

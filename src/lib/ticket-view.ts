@@ -51,6 +51,8 @@ export type TimelineEntry = {
   reason: string | null;
   assignee: string | null;
   changes: { field: string; from: string; to: string }[];
+  /** Labels of other fields that changed. */
+  changed: string[];
   byTeamLead: boolean;
 };
 
@@ -79,6 +81,7 @@ export function timelineText(entry: TimelineEntry, group: string): { title: stri
     details: [
       ...(entry.reason ? [`Reason: ${entry.reason}`] : []),
       ...entry.changes.map((c) => `${capital(c.field)}: ${c.from} → ${c.to}`),
+      ...(entry.changed.length > 0 ? [`Changed: ${entry.changed.join(", ")}`] : []),
       ...(entry.byTeamLead ? ["The team lead approves this request, because no manager can."] : []),
     ],
   };

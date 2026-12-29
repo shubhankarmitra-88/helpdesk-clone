@@ -39,7 +39,7 @@ describe("formatWhen", () => {
   });
 });
 
-const entry = (over: Partial<TimelineEntry>): TimelineEntry => ({ id: "1", type: "CREATED", at: "2026-12-07T09:58:00.000Z", actor: "Rita", toStatus: null, reason: null, assignee: null, changes: [], byTeamLead: false, ...over });
+const entry = (over: Partial<TimelineEntry>): TimelineEntry => ({ id: "1", type: "CREATED", at: "2026-12-07T09:58:00.000Z", actor: "Rita", toStatus: null, reason: null, assignee: null, changes: [], changed: [], byTeamLead: false, ...over });
 
 describe("timelineText", () => {
   it.each([
@@ -60,6 +60,7 @@ describe("timelineText", () => {
   it("shows the reason, the changes and the fallback approver", () => {
     expect(timelineText(entry({ type: "REJECTED", reason: "No budget" }), "g").details).toEqual(["Reason: No budget"]);
     expect(timelineText(entry({ type: "EDITED", changes: [{ field: "description", from: "375 chars", to: "440 chars" }] }), "g").details).toEqual(["Description: 375 chars → 440 chars"]);
+    expect(timelineText(entry({ type: "EDITED", changed: ["Urgency", "Item name"] }), "g").details).toEqual(["Changed: Urgency, Item name"]);
     expect(timelineText(entry({ byTeamLead: true }), "g").details).toEqual(["The team lead approves this request, because no manager can."]);
     expect(timelineText(entry({}), "g").details).toEqual([]);
   });

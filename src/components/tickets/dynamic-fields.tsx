@@ -2,11 +2,12 @@ import { controlClass, FieldError, invalid, labelClass } from "@/components/tick
 import { fieldValue, type Draft, type FormCategory } from "@/lib/new-request";
 
 /** The extra fields of a request type, drawn from the catalog. No field is written by hand here. */
-export function DynamicFields({ fields, extra, errors }: { fields: FormCategory["fields"]; extra: Draft["extra"]; errors: Record<string, string[]> }) {
+// `form` keeps the ids apart: Next.js keeps a left page in the document, so two forms can exist at once.
+export function DynamicFields({ fields, extra, errors, form = "new" }: { fields: FormCategory["fields"]; extra: Draft["extra"]; errors: Record<string, string[]>; form?: string }) {
   return fields.map((field) => {
     const name = `extra.${field.key}`;
-    const id = `new-extra-${field.key}`;
-    const common = { id, name, value: fieldValue(field, extra), required: field.required, className: controlClass, ...invalid(name, errors) };
+    const id = `${form}-extra-${field.key}`;
+    const common = { id, name, value: fieldValue(field, extra), required: field.required, className: controlClass, ...invalid(name, errors, form) };
     return (
       <div key={field.key}>
         <label htmlFor={id} className={labelClass}>
@@ -22,7 +23,7 @@ export function DynamicFields({ fields, extra, errors }: { fields: FormCategory[
         ) : (
           <input {...common} type="text" placeholder={field.placeholder} onChange={noop} />
         )}
-        <FieldError name={name} errors={errors} />
+        <FieldError name={name} errors={errors} form={form} />
       </div>
     );
   });
