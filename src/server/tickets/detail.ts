@@ -14,6 +14,10 @@ export type TicketDetail = {
   approved: boolean;
   /** The viewer may approve, reject or send back this request now. */
   canDecide: boolean;
+  canEdit: boolean;
+  canWithdraw: boolean;
+  /** The definitions of the extra fields, for the edit form. */
+  fieldDefs: FieldDef[];
   /** The request was sent to the viewer for approval (also after the decision). */
   isApprover: boolean;
 };
@@ -32,13 +36,17 @@ function changesOf(diff: Record<string, unknown>): TimelineEntry["changes"] {
   });
 }
 
-function labelled(schema: unknown, extra: Record<string, string>): TicketDetail["fields"] {
-  let fields: FieldDef[] = [];
+/** Null when the stored description of the fields is damaged. */
+function fieldsOf(schema: unknown): FieldDef[] | null {
   try {
-    fields = parseFieldSchema(schema);
+    return parseFieldSchema(schema);
   } catch {
-    // A damaged description of the fields must not hide what the person wrote: show it under the stored names.
+    return null;
   }
+}
+
+// A damaged description of the fields must not hide what the person wrote: it is shown under the stored names.
+function labelled(fields: FieldDef[], extra: Record<string, string>): TicketDetail["fields"] {
   const known = fields.filter((f) => Object.hasOwn(extra, f.key));
   const shown = known.map((f) => ({ label: f.label, value: f.type === "select" ? (f.options.find((o) => o.value === extra[f.key])?.label ?? extra[f.key]!) : extra[f.key]! }));
   const names = new Set(known.map((f) => f.key));
@@ -69,6 +77,10 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
   const people = assigneeIds.length ? await db.user.findMany({ where: { id: { in: assigneeIds } }, select: { id: true, name: true } }) : [];
   const names = new Map(people.map((p) => [p.id, p.name]));
 
+  const defs = fieldsOf(row.category.fieldSchema);
+  const labels = new Map((defs ?? []).map((f) => [f.key, f.label]));
+  const changedFields = (v: unknown) => (Array.isArray(v) ? v.filter((k) => typeof k === "string").map((k) => labels.get(k) ?? k) : []);
+
   const timeline = row.auditEvents.map((e): TimelineEntry => {
     const diff = record(e.diff);
     const to = record(diff.assignee).to;
@@ -81,6 +93,7 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
       reason: typeof diff.reason === "string" ? diff.reason : null,
       assignee: typeof to === "string" ? (names.get(to) ?? null) : null,
       changes: changesOf(diff),
+      changed: changedFields(diff.fields),
       byTeamLead: diff.approverSource === "group_lead",
     };
   });
@@ -88,7 +101,10 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
   const policyTicket = { requesterId: row.requesterId, approverId: row.approverId, groupId: row.groupId, status: row.status, routed: row.routedAt !== null };
   return {
     ticket,
-    fields: labelled(row.category.fieldSchema, ticket.extra),
+    fields: labelled(defs ?? [], ticket.extra),
+    fieldDefs: defs ?? [],
+    canEdit: defs !== null && can(actor, "ticket:edit", policyTicket),
+    canWithdraw: can(actor, "ticket:withdraw", policyTicket),
     timeline,
     approved: timeline.some((e) => e.type === "APPROVED"),
     canDecide: can(actor, "ticket:approve", policyTicket),

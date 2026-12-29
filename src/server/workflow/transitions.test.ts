@@ -42,6 +42,7 @@ const eventFor = (type: TransitionEvent["type"], assignee: string = "ra"): Trans
     case "reject": return { type, reason: "Not needed" };
     case "request_changes": return { type, reason: "Please add a cost centre" };
     case "reassign": return { type, assigneeId: assignee };
+    case "edit": return { type, read: () => ({ title: "New", description: "d", extra: {} }) };
     default: return { type } as TransitionEvent;
   }
 };
@@ -79,6 +80,7 @@ const rules: Record<TransitionEvent["type"], { from: TicketStatus[]; by: Person[
   reject: { from: ["WAITING_FOR_APPROVAL"], by: APPROVERS },
   request_changes: { from: ["WAITING_FOR_APPROVAL"], by: APPROVERS },
   resubmit: { from: ["NEEDS_CHANGES"], by: OWNERS },
+  edit: { from: ["WAITING_FOR_APPROVAL", "NEEDS_CHANGES", "PENDING_ASSIGNMENT"], by: OWNERS },
   assign: { from: ["PENDING_ASSIGNMENT"], by: STAFF },
   reassign: { from: ["PENDING_ASSIGNMENT", "ASSIGNED", "BEING_WORKED_ON"], by: LEADS },
   start: { from: ["ASSIGNED"], by: STAFF },
@@ -382,5 +384,45 @@ describe("the shape of the whole machine", () => {
   it("lets only the requester or the approver side decide before routing, and only group staff after", () => {
     for (const type of ["approve", "reject", "request_changes"] as const) expect(rules[type].by).toEqual(APPROVERS);
     for (const type of ["assign", "start", "resolve"] as const) expect(rules[type].by).toEqual(STAFF);
+  });
+});
+
+describe("edit", () => {
+  const stored = { title: "Old", description: "abc", extra: { justification: "why", urgency: "standard" } };
+  const edit = (values: Partial<typeof stored>): TransitionEvent => ({ type: "edit", read: () => ({ ...stored, ...values }) });
+  const open = (status: TicketStatus) => ticket(status, status === "PENDING_ASSIGNMENT", stored);
+
+  it("changes the fields, keeps the status, and records what changed with lengths for long texts", () => {
+    const plan = planOf("owner", edit({ title: "Newer", description: "abcdef", extra: { justification: "why not", urgency: "standard" } }), open("PENDING_ASSIGNMENT"));
+    expect(plan.to).toBe("PENDING_ASSIGNMENT");
+    expect(plan.patch).toEqual({ title: "Newer", description: "abcdef", extra: { justification: "why not", urgency: "standard" } });
+    expect(plan.audit).toEqual([
+      { type: "EDITED", fromStatus: "PENDING_ASSIGNMENT", toStatus: "PENDING_ASSIGNMENT", diff: { title: { from: "Old", to: "Newer" }, description: { from: 3, to: 6 }, fields: ["justification"] } },
+    ]);
+  });
+  it("counts an emoji as one character", () => {
+    expect(planOf("owner", edit({ description: "a😀" }), open("WAITING_FOR_APPROVAL")).audit[0]!.diff).toEqual({ description: { from: 3, to: 2 } });
+  });
+  it("records a removed extra field", () => {
+    expect(planOf("owner", edit({ extra: { urgency: "standard" } as never }), open("WAITING_FOR_APPROVAL")).audit[0]!.diff).toEqual({ fields: ["justification"] });
+  });
+  it("changes and records nothing when nothing is different", () => {
+    const plan = planOf("owner", edit({}), open("WAITING_FOR_APPROVAL"));
+    expect(plan).toEqual({ to: "WAITING_FOR_APPROVAL", patch: {}, audit: [] });
+  });
+  it("sends a returned request back for approval, with or without changes", () => {
+    const plan = planOf("owner", edit({ title: "Newer" }), open("NEEDS_CHANGES"));
+    expect(plan.to).toBe("WAITING_FOR_APPROVAL");
+    expect(plan.patch).toMatchObject({ title: "Newer", status: "WAITING_FOR_APPROVAL", stepEnteredAt: NOW });
+    expect(plan.audit.map((a) => [a.type, a.toStatus])).toEqual([["EDITED", "NEEDS_CHANGES"], ["STATUS_CHANGED", "WAITING_FOR_APPROVAL"]]);
+    expect(planOf("owner", edit({}), open("NEEDS_CHANGES")).audit.map((a) => a.type)).toEqual(["STATUS_CHANGED"]);
+  });
+  it("reads the input only after the person and the status are accepted", () => {
+    const read = () => {
+      throw new Error("must not be read");
+    };
+    expect(run("other", { type: "edit", read }, open("WAITING_FOR_APPROVAL"))).toBe("NOT_FOUND");
+    expect(run("owner", { type: "edit", read }, open("NEEDS_CHANGES" as TicketStatus) && ticket("ASSIGNED", true))).toBe("INVALID_STATE");
+    expect(run("approver", { type: "edit", read }, open("WAITING_FOR_APPROVAL"))).toBe("FORBIDDEN");
   });
 });

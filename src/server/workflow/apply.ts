@@ -36,6 +36,9 @@ export async function applyTransition(db: PrismaClient, code: string, event: Tra
   const plan = planTransition(ticket, event, actor, { now, assignee });
   if (options.expectedVersion !== undefined && options.expectedVersion !== ticket.version) throw conflict();
 
+  // Nothing to change and nothing to record: the version stays, so other open pages stay valid.
+  if (plan.audit.length === 0 && Object.keys(plan.patch).length === 0) return ticket;
+
   return db.$transaction(async (tx) => {
     const changed = await tx.ticket.updateMany({
       where: { id: ticket.id, version: ticket.version },

@@ -39,23 +39,25 @@ export type ValidTicketInput = {
 
 const missing = (v: unknown) => v === undefined || v === null;
 
+/** Text: trimmed, required, limited, no control characters. Single line unless `multiline`. */
+function readText(errors: FieldErrorCollector, field: string, raw: unknown, max: number, multiline: boolean): string {
+  const add = (message: string) => (errors.add(field, message), "");
+  if (missing(raw)) return add("is required");
+  if (typeof raw !== "string") return add("must be text");
+  const value = raw.trim();
+  if (value === "") return add("is required");
+  if (hasForbiddenControlCharacters(value)) return add("contains characters that are not allowed");
+  if (!multiline && /[\n\r\t]/.test(value)) return add("must be a single line");
+  if (value.length > max * 2 || countCharacters(value) > max) return add(`must be at most ${max} characters`);
+  return value;
+}
+
 export function validateCreateInput(body: Record<string, unknown>, categories: readonly CategoryChoice[]): ValidTicketInput {
   const errors = new FieldErrorCollector();
   const add = (field: string, message: string) => errors.add(field, message);
   const own = (key: string) => (Object.hasOwn(body, key) ? body[key] : undefined);
 
-  // Text: trimmed, required, limited, no control characters. Single line unless `multiline`.
-  const text = (field: string, max: number, multiline: boolean): string => {
-    const raw = own(field);
-    if (missing(raw)) return add(field, "is required"), "";
-    if (typeof raw !== "string") return add(field, "must be text"), "";
-    const value = raw.trim();
-    if (value === "") return add(field, "is required"), "";
-    if (hasForbiddenControlCharacters(value)) return add(field, "contains characters that are not allowed"), "";
-    if (!multiline && /[\n\r\t]/.test(value)) return add(field, "must be a single line"), "";
-    if (value.length > max * 2 || countCharacters(value) > max) return add(field, `must be at most ${max} characters`), "";
-    return value;
-  };
+  const text = (field: string, max: number, multiline: boolean) => readText(errors, field, own(field), max, multiline);
 
   // --- category and sub-category
   let category: CategoryChoice | undefined;
@@ -113,4 +115,28 @@ export function validateCreateInput(body: Record<string, unknown>, categories: r
   errors.throwIfAny();
   if (!category) throw new Error("unreachable: a missing category is always reported above");
   return { category, subCategoryId, title, description, priority, extra };
+}
+
+const EDIT_KEYS = new Set(["title", "description", "extra", "expectedVersion"]);
+
+/** Body of an edit: { title, description, extra?, expectedVersion? }. The type and the priority cannot be changed. */
+export function validateEditInput(body: Record<string, unknown>, fields: FieldDef[]) {
+  const errors = new FieldErrorCollector();
+  const own = (key: string) => (Object.hasOwn(body, key) ? body[key] : undefined);
+  const title = readText(errors, "title", own("title"), TITLE_MAX, false);
+  const description = readText(errors, "description", own("description"), DESCRIPTION_MAX, true);
+
+  let extra: Record<string, string> = {};
+  try {
+    extra = validateExtra(fields, own("extra"), { path: "extra" });
+  } catch (e) {
+    if (!(e instanceof AppError) || !e.fields) throw e;
+    for (const [field, messages] of Object.entries(e.fields)) for (const m of messages) errors.add(field, m);
+  }
+
+  const unknown = Object.keys(body).filter((k) => !EDIT_KEYS.has(k));
+  for (const key of unknown.slice(0, MAX_UNKNOWN_KEYS_REPORTED)) errors.add(key.length > 40 ? `${key.slice(0, 40)}…` : key, "is not a field that can be changed");
+
+  errors.throwIfAny();
+  return { title, description, extra };
 }

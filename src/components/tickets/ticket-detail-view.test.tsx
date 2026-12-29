@@ -14,11 +14,14 @@ const detail = (over: Partial<TicketDetail["ticket"]> = {}, rest: Partial<Ticket
   },
   fields: [{ label: "Justification", value: "Because" }],
   timeline: [
-    { id: "1", type: "CREATED", at: "2026-12-07T09:58:00.000Z", actor: "Rita", toStatus: null, reason: null, assignee: null, changes: [], byTeamLead: false },
-    { id: "2", type: "APPROVED", at: "2026-12-08T16:48:00.000Z", actor: "Maya", toStatus: "APPROVED", reason: null, assignee: null, changes: [], byTeamLead: false },
+    { id: "1", type: "CREATED", at: "2026-12-07T09:58:00.000Z", actor: "Rita", toStatus: null, reason: null, assignee: null, changes: [], changed: [], byTeamLead: false },
+    { id: "2", type: "APPROVED", at: "2026-12-08T16:48:00.000Z", actor: "Maya", toStatus: "APPROVED", reason: null, assignee: null, changes: [], changed: [], byTeamLead: false },
   ],
   approved: true,
   canDecide: false,
+  canEdit: false,
+  canWithdraw: false,
+  fieldDefs: [],
   isApprover: false,
   ...rest,
 });
