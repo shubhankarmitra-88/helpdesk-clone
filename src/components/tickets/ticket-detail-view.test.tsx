@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { TicketDetailView } from "@/components/tickets/ticket-detail-view";
+import { describe, expect, it, vi } from "vitest";
 import type { TicketDetail } from "@/server/tickets/detail";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const { TicketDetailView } = await import("@/components/tickets/ticket-detail-view");
 
 const detail = (over: Partial<TicketDetail["ticket"]> = {}, rest: Partial<TicketDetail> = {}): TicketDetail => ({
   ticket: {
@@ -16,6 +18,8 @@ const detail = (over: Partial<TicketDetail["ticket"]> = {}, rest: Partial<Ticket
     { id: "2", type: "APPROVED", at: "2026-12-08T16:48:00.000Z", actor: "Maya", toStatus: "APPROVED", reason: null, assignee: null, changes: [], byTeamLead: false },
   ],
   approved: true,
+  canDecide: false,
+  isApprover: false,
   ...rest,
 });
 const html = (d = detail()) => renderToStaticMarkup(<TicketDetailView detail={d} />);
@@ -53,5 +57,16 @@ describe("TicketDetailView", () => {
   });
   it("never treats ticket text as HTML", () => {
     expect(html(detail({ title: "<img src=x>", description: "<script>1</script>" }))).not.toMatch(/<img|<script/);
+  });
+});
+
+describe("TicketDetailView: for the approver", () => {
+  it("shows the three decisions only to a person who can decide", () => {
+    const out = text(detail({ status: "WAITING_FOR_APPROVAL" }, { canDecide: true, isApprover: true }));
+    for (const label of ["Approve", "Request changes", "Reject"]) expect(out).toContain(`|${label}|`);
+    expect(text()).not.toContain("|Approve|");
+  });
+  it("goes back to the inbox for the approver", () => {
+    expect(html(detail({}, { isApprover: true }))).toMatch(/href="\/approvals"[^>]*>(<svg[^]*?<\/svg>)?\s*Back/);
   });
 });

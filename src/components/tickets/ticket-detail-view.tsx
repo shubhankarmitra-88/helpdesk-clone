@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { DecisionPanel } from "@/components/approvals/decision-panel";
 import { MetaGrid } from "@/components/tickets/meta-grid";
 import { Stepper } from "@/components/tickets/stepper";
 import { Timeline } from "@/components/tickets/timeline";
@@ -10,12 +11,12 @@ import type { TicketDetail } from "@/server/tickets/detail";
 
 const heading = "mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground";
 
-/** The ticket page, as pure markup from its data. Read only: the actions come in later steps. */
+/** The ticket page from its data. Only the decision panel is interactive; the other actions come in later steps. */
 export function TicketDetailView({ detail }: { detail: TicketDetail }) {
-  const { ticket, fields, timeline, approved } = detail;
+  const { ticket, fields, timeline, approved, canDecide, isApprover } = detail;
   return (
     <article className="mx-auto max-w-[870px] space-y-5">
-      <Link href="/" className="inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Back</Link>
+      <Link href={isApprover ? "/approvals" : "/"} className="inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Back</Link>
       <header>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded bg-secondary px-2 py-0.5 font-mono text-xs">{ticket.code}</span>
@@ -25,6 +26,7 @@ export function TicketDetailView({ detail }: { detail: TicketDetail }) {
         <h1 className="mt-2 break-words text-[22px] font-bold">{ticket.title}</h1>
       </header>
       <Stepper steps={stepsFor(ticket, approved)} />
+      {canDecide && <DecisionPanel code={ticket.code} version={ticket.version} />}
       <MetaGrid ticket={ticket} />
       <section>
         <h2 className={heading}>Description</h2>

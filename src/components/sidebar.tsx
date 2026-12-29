@@ -1,8 +1,11 @@
-import { Bell, Home, LogOut, Plus } from "lucide-react";
+import { Bell, CircleCheck, Home, LogOut, Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/(app)/actions";
+import { navClass } from "@/components/nav-class";
+import { NavLink } from "@/components/nav-link";
 import { getCurrentUser } from "@/server/auth/current-user";
+import { can } from "@/server/auth/policy";
 
 /**
  * The frame (logo, navigation, sign-out) is static, so it is part of the prerendered shell and stays on
@@ -19,10 +22,14 @@ export function Sidebar() {
       >
         <Plus size={16} /> New request
       </Link>
-      <nav className="mt-4">
-        <Link href="/" className="flex items-center gap-2.5 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white">
-          <Home size={16} /> My Tickets
-        </Link>
+      <nav className="mt-4 space-y-1">
+        {/* The current page is known only at request time on a ticket page, so the link without highlight is the shell. */}
+        <Suspense fallback={<Link href="/" className={navClass}><Home size={16} /> My Tickets</Link>}>
+          <NavLink href="/"><Home size={16} /> My Tickets</NavLink>
+        </Suspense>
+        <Suspense fallback={null}>
+          <ApprovalsLink />
+        </Suspense>
       </nav>
       <div className="mt-auto flex items-center gap-3 border-t border-white/10 pt-3 text-sm">
         <Bell size={16} />
@@ -37,6 +44,13 @@ export function Sidebar() {
       </div>
     </aside>
   );
+}
+
+// Not a guard: the page and the API check the permission. This only hides a link that would be of no use.
+async function ApprovalsLink() {
+  const user = await getCurrentUser();
+  if (!user || !can(user, "approvals:view")) return null;
+  return <NavLink href="/approvals"><CircleCheck size={16} /> Approvals</NavLink>;
 }
 
 // Not a guard. It only shows a name. Pages decide access with requireUser().
