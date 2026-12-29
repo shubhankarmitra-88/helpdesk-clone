@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { HomeView } from "@/components/tickets/home-view";
+import { readCreatedCode } from "@/lib/new-request";
 import { can } from "@/server/auth/policy";
 import { requireUser } from "@/server/auth/current-user";
 import { getDb } from "@/server/db";
@@ -37,6 +38,7 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
   if (!can(user, "ticket:create")) {
     return <p className="rounded-xl border bg-card p-6 text-sm">Your account cannot raise requests, so there is no list of your requests to show.</p>;
   }
-  const data = await loadHome(getDb(), user, await searchParams);
-  return <HomeView firstName={user.name.split(" ")[0] ?? user.name} data={data} />;
+  const params = await searchParams;
+  const data = await loadHome(getDb(), user, params);
+  return <HomeView firstName={user.name.split(" ")[0] ?? user.name} data={data} createdCode={readCreatedCode(params.created)} />;
 }
