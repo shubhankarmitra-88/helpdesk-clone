@@ -5,6 +5,7 @@ const tones = {
   yellow: "bg-pill-yellow/15 text-pill-yellow",
   green: "bg-pill-green/15 text-pill-green",
   purple: "bg-pill-purple/15 text-pill-purple",
+  gray: "bg-muted text-muted-foreground",
 } as const;
 
 export type BadgeTone = keyof typeof tones;

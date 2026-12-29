@@ -54,11 +54,24 @@ describe("toTicketSummary (one line of a list)", () => {
       code: "TN-000028", title: "Laptop keeps freezing", priority: "HIGH", status: "PENDING_ASSIGNMENT",
       category: { key: "hardware", name: "Hardware Request" }, subCategory: { key: "laptop", name: "Laptop" },
       createdAt: "2026-12-07T09:58:00.000Z", updatedAt: "2026-12-08T16:48:00.123Z", stepEnteredAt: "2026-12-08T16:48:00.123Z",
+      group: { name: "IT Help Desk" }, approver: { name: "Rukmangadha PV" }, assignee: null,
     });
+  });
+
+  it("shows the names of the group, the approver and the assignee (for the line under the title), and null when there is none", () => {
+    const out = toTicketSummary({ ...row, approver: null, assignee: { name: "Ira", email: "ira@x.test", id: "u9" } } as never);
+    expect(out.approver).toBeNull();
+    expect(out.assignee).toEqual({ name: "Ira" });
+    expect(JSON.stringify(out)).not.toContain("ira@x.test");
+    expect(JSON.stringify(out)).not.toContain("u9");
   });
 
   it("never exposes ids or the description", () => {
     const text = JSON.stringify(toTicketSummary({ ...row, id: "uuid-1", requesterId: "u1", description: "SECRET DESCRIPTION", idempotencyKey: "k" } as never));
     for (const secret of ["uuid-1", "u1", "SECRET DESCRIPTION", "idempotencyKey"]) expect(text).not.toContain(secret);
+  });
+
+  it("is still a part of the full ticket (the full ticket is the summary plus more)", () => {
+    expect(toTicketDto(row as never)).toMatchObject(toTicketSummary(row as never));
   });
 });

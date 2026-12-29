@@ -252,7 +252,8 @@ The clone must keep every screen and rule in sections 3 to 6. It adds the improv
 - **[Phase 1]** Assistant and home page use the same query. Fixes the "no open tickets" error.
 - **[Phase 1]** Warn before leaving the form only when the user typed text (the original warns after a category click).
 - **[Phase 1]** Show relative time with a clear label ("2 days ago", hover for full date). The original bell text is cut ("146 ago").
-- **[Phase 1]** Search box on the home page (title, ID, text). The original has filters only.
+- **[Phase 1]** Search box on the home page. The original has filters only. *Built in C6:* matches part of the title or of the ticket number (not the description yet).
+- **[Phase 1]** *Home page, built in C6:* three cards count my requests: **Waiting on approval** (waiting for approval), **Being worked on** (approved and not finished: pending assignment, assigned, being worked on; this follows the reference site, which counts a request that waits for a resolver as being worked on), **Resolved** (resolved or done). Requests that need changes, were withdrawn or were rejected are in the list but not on a card. The cards count all my requests, whatever the filters say. The list pages with Prev and Next and shows "Showing 21–40 of 57"; the web address keeps the filters and the page, so Back, Forward and bookmarks work.
 - **[Phase 1]** Allow priority change by the requester with a note, or by the resolver. The original blocks it.
 - **[Phase 1]** Show who the assignee is and the expected response time.
 

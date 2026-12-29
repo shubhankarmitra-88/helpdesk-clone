@@ -1,21 +1,23 @@
 import type { Priority, TicketStatus } from "@/generated/prisma/client";
+import { countCharacters, hasForbiddenControlCharacters } from "@/server/catalog/validate";
 import { FieldErrorCollector } from "@/server/errors";
 import { decodeCursor, type Cursor } from "@/server/tickets/cursor";
 import { PRIORITIES } from "@/server/tickets/input";
 import { TICKET_STATUSES } from "@/server/workflow/status";
 
 /**
- * The query string of "list my tickets": ?status=&category=&priority=&limit=&cursor=
+ * The query string of "list my tickets": ?status=&category=&priority=&q=&limit=&cursor=
  * Strict on purpose: an unknown name, a repeated name or a bad value is refused, so a typo can never silently show
  * everything. All problems are reported at once.
  */
 export const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
+export const MAX_SEARCH_LENGTH = 100;
 const MAX_UNKNOWN_REPORTED = 20;
-const LIST_PARAMS = ["status", "category", "priority", "limit", "cursor"] as const;
+const LIST_PARAMS = ["status", "category", "priority", "q", "limit", "cursor"] as const;
 const INBOX_PARAMS = ["category", "priority", "limit", "cursor"] as const;
 
-export type ListQuery = { status?: TicketStatus; categoryKey?: string; priority?: Priority; limit: number; cursor?: Cursor };
+export type ListQuery = { status?: TicketStatus; categoryKey?: string; priority?: Priority; /** part of the title or of the ticket number */ search?: string; limit: number; cursor?: Cursor };
 
 function parseQuery(params: URLSearchParams, accepted: readonly string[]): ListQuery {
   const known = new Set(accepted);
@@ -53,6 +55,14 @@ function parseQuery(params: URLSearchParams, accepted: readonly string[]): ListQ
     else add("priority", `must be one of: ${PRIORITIES.join(", ")}`);
   }
 
+  const search = known.has("q") ? single("q") : undefined;
+  if (search !== undefined) {
+    const text = search.trim();
+    if (text === "" || countCharacters(text) > MAX_SEARCH_LENGTH) add("q", `must be 1 to ${MAX_SEARCH_LENGTH} characters`);
+    else if (hasForbiddenControlCharacters(text) || /[\n\r\t]/.test(text)) add("q", "contains characters that are not allowed");
+    else query.search = text;
+  }
+
   const limit = single("limit");
   if (limit !== undefined) {
     const n = /^[1-9][0-9]{0,2}$/.test(limit) ? Number(limit) : NaN;
@@ -73,7 +83,7 @@ function parseQuery(params: URLSearchParams, accepted: readonly string[]): ListQ
   return query;
 }
 
-/** "My requests": ?status=&category=&priority=&limit=&cursor= */
+/** "My requests": ?status=&category=&priority=&q=&limit=&cursor= */
 export function parseListQuery(params: URLSearchParams): ListQuery {
   return parseQuery(params, LIST_PARAMS);
 }

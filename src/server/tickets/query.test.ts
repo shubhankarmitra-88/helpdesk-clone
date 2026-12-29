@@ -81,6 +81,40 @@ describe("parseListQuery", () => {
   });
 });
 
+describe("parseListQuery: search (?q=)", () => {
+  it("reads a word, trimmed", () => {
+    expect(q("q=laptop").search).toBe("laptop");
+    expect(q("q=%20%20laptop%20freezing%20%20").search).toBe("laptop freezing");
+  });
+
+  it("keeps characters that mean something to a database as plain text", () => {
+    expect(q(`q=${encodeURIComponent("100% sure_ \\ 'x'")}`).search).toBe("100% sure_ \\ 'x'");
+  });
+
+  it("accepts 100 characters (also when they are emoji) and refuses 101", () => {
+    expect(q(`q=${"a".repeat(100)}`).search).toHaveLength(100);
+    expect(q(`q=${encodeURIComponent("\u{1F600}".repeat(100))}`).search).toBe("\u{1F600}".repeat(100));
+    expect(problems(`q=${"a".repeat(101)}`)).toEqual({ q: ["must be 1 to 100 characters"] });
+  });
+
+  it.each([["q="], ["q=%20%20"], ["q=%09"]])("refuses an empty search (%s)", (s) => {
+    expect(problems(s)).toEqual({ q: ["must be 1 to 100 characters"] });
+  });
+
+  it.each([["q=a%00b"], ["q=a%0Ab"], ["q=a%1Fb"], ["q=a%7Fb"]])("refuses control characters (%s)", (s) => {
+    expect(problems(s)).toEqual({ q: ["contains characters that are not allowed"] });
+  });
+
+  it("can be given only once, and goes with the other filters", () => {
+    expect(problems("q=a&q=b")).toEqual({ q: ["can be given only once"] });
+    expect(q("q=wifi&status=DONE&category=vpn&priority=LOW&limit=5")).toMatchObject({ search: "wifi", status: "DONE", categoryKey: "vpn", priority: "LOW", limit: 5 });
+  });
+
+  it("does not repeat the search text in an error", () => {
+    expect(JSON.stringify(problems(`q=${"SECRET".repeat(30)}`))).not.toContain("SECRET");
+  });
+});
+
 describe("parseInboxQuery (the approver's inbox)", () => {
   const inbox = (s: string) => parseInboxQuery(new URLSearchParams(s));
   const inboxProblems = (s: string): FieldErrors => {
@@ -115,6 +149,15 @@ describe("parseInboxQuery (the approver's inbox)", () => {
   it("applies the same checks as the ticket list", () => {
     expect(Object.keys(inboxProblems("priority=x&limit=0&category=A&typo=1&cursor=bad")).sort()).toEqual(["category", "cursor", "limit", "priority", "typo"]);
     expect(inboxProblems("limit=1&limit=2")).toEqual({ limit: ["can be given only once"] });
+  });
+
+  it("gives one clear message for a search, even when its value is also wrong", () => {
+    expect(inboxProblems("q=")).toEqual({ q: ["is not a filter"] });
+    expect(inboxProblems("q=a&q=b")).toEqual({ q: ["is not a filter"] });
+  });
+
+  it("does not accept a search either", () => {
+    expect(inboxProblems("q=laptop")).toEqual({ q: ["is not a filter"] });
   });
 
   it("the ticket list still accepts a status (the two lists differ only in this)", () => {

@@ -50,10 +50,10 @@ export type TicketDto = {
   group: Named;
 };
 
-export type TicketSummaryDto = Pick<TicketDto, "code" | "title" | "priority" | "status" | "category" | "subCategory" | "createdAt" | "updatedAt" | "stepEnteredAt">;
+export type TicketSummaryDto = Pick<TicketDto, "code" | "title" | "priority" | "status" | "category" | "subCategory" | "createdAt" | "updatedAt" | "stepEnteredAt" | "group" | "approver" | "assignee">;
 
-/** What a list line reads (no description, no people). */
-export type TicketSummaryRow = Pick<TicketRow, "code" | "title" | "priority" | "status" | "createdAt" | "updatedAt" | "stepEnteredAt" | "category" | "subCategory">;
+/** What a list line reads: no description; only the names of the people who decide the line under the title. */
+export type TicketSummaryRow = Pick<TicketRow, "code" | "title" | "priority" | "status" | "createdAt" | "updatedAt" | "stepEnteredAt" | "category" | "subCategory" | "group" | "approver" | "assignee">;
 
 /** Only text values count. A damaged row must not break the page. */
 function textOnly(extra: unknown): Record<string, string> {
@@ -77,6 +77,9 @@ export function toTicketSummary(row: TicketSummaryRow): TicketSummaryDto {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     stepEnteredAt: row.stepEnteredAt.toISOString(),
+    group: named(row.group),
+    approver: row.approver ? named(row.approver) : null,
+    assignee: row.assignee ? named(row.assignee) : null,
   };
 }
 
@@ -88,8 +91,5 @@ export function toTicketDto(row: TicketRow): TicketDto {
     extra: textOnly(row.extra),
     resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
     requester: named(row.requester),
-    approver: row.approver ? named(row.approver) : null,
-    assignee: row.assignee ? named(row.assignee) : null,
-    group: named(row.group),
   };
 }

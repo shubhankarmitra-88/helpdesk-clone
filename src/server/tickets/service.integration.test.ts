@@ -7,7 +7,7 @@ import { AppError } from "@/server/errors";
 import { resetDb } from "@/server/testing/reset-db";
 
 vi.mock("@/server/log", () => ({ getLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }) }));
-const { createTicket, getTicket, listTickets } = await import("@/server/tickets/service");
+const { createTicket, getTicket, getTicketStats, listTickets } = await import("@/server/tickets/service");
 const { parseListQuery } = await import("@/server/tickets/query");
 
 // Runs only when TEST_DATABASE_URL points at a migrated database (see README / CI).
@@ -372,7 +372,7 @@ describe.skipIf(!url)("ticket service (integration)", () => {
     const list = (actor: User, qs = "") => listTickets(db, asActor(actor), parseListQuery(new URLSearchParams(qs)));
 
     it("is empty at the start", async () => {
-      expect(await list(u.req)).toEqual({ tickets: [], nextCursor: null });
+      expect(await list(u.req)).toEqual({ tickets: [], nextCursor: null, total: 0 });
     });
 
     it("shows only my own tickets, newest first, as short lines", async () => {
@@ -381,7 +381,7 @@ describe.skipIf(!url)("ticket service (integration)", () => {
       const { tickets, nextCursor } = await list(u.req);
       expect(tickets.map((t) => t.title)).toEqual(["Ticket 2", "Ticket 1", "Ticket 0"]);
       expect(nextCursor).toBeNull();
-      expect(Object.keys(tickets[0]).sort()).toEqual(["category", "code", "createdAt", "priority", "status", "stepEnteredAt", "subCategory", "title", "updatedAt"]);
+      expect(Object.keys(tickets[0]).sort()).toEqual(["approver", "assignee", "category", "code", "createdAt", "group", "priority", "status", "stepEnteredAt", "subCategory", "title", "updatedAt"]);
     });
 
     it("pages with a cursor: every ticket exactly once, in order, and no cursor after the last page", async () => {
@@ -442,7 +442,7 @@ describe.skipIf(!url)("ticket service (integration)", () => {
 
     it("a filter for a request type that does not exist is just an empty list", async () => {
       await makeTickets(1);
-      expect(await list(u.req, "category=nope")).toEqual({ tickets: [], nextCursor: null });
+      expect(await list(u.req, "category=nope")).toEqual({ tickets: [], nextCursor: null, total: 0 });
     });
 
     it("a cursor taken from someone else's list shows nothing of theirs", async () => {
@@ -454,8 +454,121 @@ describe.skipIf(!url)("ticket service (integration)", () => {
       expect(mine.tickets.every((t) => t.title.startsWith("Ticket "))).toBe(true);
     });
 
+    it("shows the group, the approver and the assignee by name on each line", async () => {
+      const { ticket } = await create(u.req);
+      await db.ticket.update({ where: { code: ticket.code }, data: { assigneeId: u.staff.id } });
+      const line = (await list(u.req)).tickets[0];
+      expect(line).toMatchObject({ group: { name: "IT Help Desk" }, approver: { name: "mgr" }, assignee: { name: "staff" } });
+      expect(JSON.stringify(line)).not.toMatch(/@x\.test|-[0-9a-f]{4}-/); // no e-mail, no id
+    });
+
+    describe("total", () => {
+      it("is the number of all my matching tickets, not only of this page", async () => {
+        await makeTickets(7);
+        await create(u.otherReq);
+        const first = await list(u.req, "limit=3");
+        expect([first.tickets.length, first.total]).toEqual([3, 7]);
+        const last = await list(u.req, `limit=3&cursor=${(await list(u.req, `limit=3&cursor=${first.nextCursor}`)).nextCursor}`);
+        expect([last.tickets.length, last.total]).toEqual([1, 7]); // the cursor does not change the total
+      });
+
+      it("follows the filters and the search", async () => {
+        await makeTickets(3);
+        await create(u.req, { categoryKey: "vpn", subCategoryKey: "wifi", title: "WiFi drops", description: "d", priority: "HIGH" });
+        expect((await list(u.req, "category=hardware")).total).toBe(3);
+        expect((await list(u.req, "priority=HIGH")).total).toBe(1);
+        expect((await list(u.req, "q=wifi")).total).toBe(1);
+        expect((await list(u.req, "q=nothing-like-this")).total).toBe(0);
+      });
+    });
+
+    describe("search", () => {
+      const titles = async (qs: string) => (await list(u.req, qs)).tickets.map((t) => t.title).sort();
+      beforeEach(async () => {
+        for (const title of ["Laptop keeps freezing", "Office WiFi is slow", "Need 100% uptime", "Under_score case", "Monitor flickers"]) await create(u.req, body({ title }));
+      });
+
+      it("finds part of a title, in any letter case", async () => {
+        expect(await titles("q=laptop")).toEqual(["Laptop keeps freezing"]);
+        expect(await titles("q=WIFI")).toEqual(["Office WiFi is slow"]);
+        expect(await titles("q=keeps%20free")).toEqual(["Laptop keeps freezing"]);
+        expect(await titles("q=e")).toHaveLength(5); // "e" is in all five titles
+      });
+
+      it("finds a ticket by its number, whole or in part", async () => {
+        const all = (await list(u.req)).tickets;
+        const target = all.find((t) => t.title === "Monitor flickers")!;
+        expect(await titles(`q=${target.code}`)).toEqual(["Monitor flickers"]);
+        expect(await titles(`q=${target.code.toLowerCase()}`)).toEqual(["Monitor flickers"]);
+        expect(await titles(`q=${target.code.slice(-3)}`)).toContain("Monitor flickers");
+      });
+
+      it("treats % and _ as plain characters, not as database wildcards", async () => {
+        expect(await titles(`q=${encodeURIComponent("100%")}`)).toEqual(["Need 100% uptime"]);
+        expect(await titles(`q=${encodeURIComponent("%")}`)).toEqual(["Need 100% uptime"]);
+        expect(await titles(`q=${encodeURIComponent("_")}`)).toEqual(["Under_score case"]);
+        expect(await titles(`q=${encodeURIComponent("L_ptop")}`)).toEqual([]);
+        expect(await titles(`q=${encodeURIComponent("\\")}`)).toEqual([]);
+      });
+
+      it("does not break on quotes and other odd text (it is a value, never part of a command)", async () => {
+        for (const text of ["'; drop table \"Ticket\"; --", "\" OR 1=1", "{{x}}", "<script>"]) expect(await titles(`q=${encodeURIComponent(text)}`), text).toEqual([]);
+        expect(await db.ticket.count()).toBe(5);
+      });
+
+      it("never shows someone else's tickets", async () => {
+        await create(u.otherReq, body({ title: "Laptop of someone else" }));
+        expect(await titles("q=laptop")).toEqual(["Laptop keeps freezing"]);
+      });
+
+      it("works together with filters and with paging", async () => {
+        await create(u.req, { categoryKey: "vpn", subCategoryKey: "wifi", title: "WiFi in the hall", description: "d" });
+        expect(await titles("q=wifi&category=vpn")).toEqual(["WiFi in the hall"]);
+        expect(await titles("q=wifi&category=hardware")).toEqual(["Office WiFi is slow"]);
+        const first = await list(u.req, "q=wifi&limit=1");
+        expect([first.tickets.length, first.total, first.nextCursor === null]).toEqual([1, 2, false]);
+        const second = await list(u.req, `q=wifi&limit=1&cursor=${first.nextCursor}`);
+        expect([second.tickets.length, second.nextCursor]).toEqual([1, null]);
+        expect(new Set([first.tickets[0].code, second.tickets[0].code]).size).toBe(2);
+      });
+    });
+
     it("needs the REQUESTER role", async () => {
       expect(await fails(listTickets(db, { id: u.staff.id, roles: ["RESOLVER"], groupId: null }, parseListQuery(new URLSearchParams())))).toMatchObject({ code: "FORBIDDEN" });
+    });
+  });
+
+  describe("getTicketStats (the three cards)", () => {
+    const stats = (actor: User) => getTicketStats(db, asActor(actor));
+    const put = async (requester: User, status: string, n = 1) => {
+      const hw = await db.category.findUniqueOrThrow({ where: { key: "hardware" } });
+      for (let i = 0; i < n; i++) await db.ticket.create({ data: { title: "t", description: "d", status: status as never, requesterId: requester.id, groupId: hw.groupId, categoryId: hw.id } });
+    };
+
+    it("is zero for a person with no tickets", async () => {
+      expect(await stats(u.req)).toEqual({ waitingForApproval: 0, beingWorked: 0, resolved: 0 });
+    });
+
+    it("counts my tickets by card, and leaves out the statuses that no card shows", async () => {
+      await put(u.req, "WAITING_FOR_APPROVAL", 2);
+      await put(u.req, "PENDING_ASSIGNMENT", 3);
+      await put(u.req, "ASSIGNED");
+      await put(u.req, "BEING_WORKED_ON", 2);
+      await put(u.req, "RESOLVED");
+      await put(u.req, "DONE", 4);
+      for (const hidden of ["NEEDS_CHANGES", "WITHDRAWN", "REJECTED"]) await put(u.req, hidden, 9);
+      expect(await stats(u.req)).toEqual({ waitingForApproval: 2, beingWorked: 6, resolved: 5 });
+    });
+
+    it("never counts the tickets of other people", async () => {
+      await put(u.req, "WAITING_FOR_APPROVAL");
+      await put(u.otherReq, "WAITING_FOR_APPROVAL", 5);
+      await put(u.otherReq, "DONE", 5);
+      expect(await stats(u.req)).toEqual({ waitingForApproval: 1, beingWorked: 0, resolved: 0 });
+    });
+
+    it("needs the REQUESTER role", async () => {
+      expect(await fails(getTicketStats(db, { id: u.staff.id, roles: ["RESOLVER"], groupId: null }))).toMatchObject({ code: "FORBIDDEN" });
     });
   });
 });
