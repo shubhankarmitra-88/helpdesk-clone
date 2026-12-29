@@ -9,7 +9,7 @@ import { homeHref, nextPage, pageNumber, pageRange, previousPage } from "@/lib/h
 import type { HomeData } from "@/server/tickets/home";
 
 /** The home page, as pure markup from its data: easy to test, no request needed. */
-export function HomeView({ firstName, data }: { firstName: string; data: HomeData }) {
+export function HomeView({ firstName, data, createdCode = null }: { firstName: string; data: HomeData; createdCode?: string | null }) {
   const { state, tickets, total, nextCursor, stats, categories } = data;
   const icons = new Map(categories.map((c) => [c.key, c.icon]));
   const filtered = Object.keys(state.filters).length > 0;
@@ -20,6 +20,9 @@ export function HomeView({ firstName, data }: { firstName: string; data: HomeDat
     <>
       <h1 className="text-[25px] font-bold">Hello, {firstName}</h1>
       <p className="mt-1 text-sm text-muted-foreground">Here&apos;s everything you&apos;ve raised — select any request to view its status.</p>
+      {createdCode && (
+        <p role="status" className="mt-4 rounded-[10px] border border-pill-green/40 bg-pill-green/15 px-3 py-2 text-sm">Your request {createdCode} is submitted.</p>
+      )}
 
       <section aria-label="Summary" className="mt-6 grid gap-3 sm:grid-cols-3">
         <StatCard label="Waiting on approval" value={stats.waitingForApproval} tone="yellow" icon={<Clock size={15} aria-hidden="true" />} />

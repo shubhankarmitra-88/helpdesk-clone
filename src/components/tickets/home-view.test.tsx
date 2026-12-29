@@ -139,3 +139,10 @@ describe("HomeView: when there is nothing to list", () => {
     expect(out).not.toContain("No requests yet");
   });
 });
+
+describe("HomeView: after a new request", () => {
+  it("confirms the new ticket number, and only then", () => {
+    expect(renderToStaticMarkup(<HomeView firstName="S" data={data()} createdCode="TN-000009" />)).toMatch(/role="status"[^>]*>[^<]*TN-000009/);
+    expect(html()).not.toContain('role="status"');
+  });
+});

@@ -1,0 +1,32 @@
+import { controlClass, FieldError, invalid, labelClass } from "@/components/tickets/form-field";
+import { fieldValue, type Draft, type FormCategory } from "@/lib/new-request";
+
+/** The extra fields of a request type, drawn from the catalog. No field is written by hand here. */
+export function DynamicFields({ fields, extra, errors }: { fields: FormCategory["fields"]; extra: Draft["extra"]; errors: Record<string, string[]> }) {
+  return fields.map((field) => {
+    const name = `extra.${field.key}`;
+    const id = `new-extra-${field.key}`;
+    const common = { id, name, value: fieldValue(field, extra), required: field.required, className: controlClass, ...invalid(name, errors) };
+    return (
+      <div key={field.key}>
+        <label htmlFor={id} className={labelClass}>
+          {field.label} {field.required ? "*" : <span className="font-normal normal-case">· optional</span>}
+        </label>
+        {field.type === "select" ? (
+          <select {...common} onChange={noop}>
+            {field.defaultValue === undefined && <option value="">Choose…</option>}
+            {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        ) : field.type === "textarea" ? (
+          <textarea {...common} rows={4} placeholder={field.placeholder} onChange={noop} />
+        ) : (
+          <input {...common} type="text" placeholder={field.placeholder} onChange={noop} />
+        )}
+        <FieldError name={name} errors={errors} />
+      </div>
+    );
+  });
+}
+
+// The form element reads every change (see NewRequestFields). React only needs to know the fields are controlled.
+function noop() {}
