@@ -95,6 +95,16 @@ describe.skipIf(!url)("loadTicketDetail (integration)", () => {
     expect(JSON.stringify(last)).not.toContain("s3cret");
   });
 
+  it("lets only the approver decide, and only while the request waits", async () => {
+    const t = await raise(u.req);
+    const of = async (x: User) => loadTicketDetail(db, actor(x), t.code);
+    expect(await of(u.mgr)).toMatchObject({ canDecide: true, isApprover: true });
+    expect(await of(u.req)).toMatchObject({ canDecide: false, isApprover: false });
+    await decide(db, actor(u.mgr), t.code, "approve", {});
+    expect(await of(u.mgr)).toMatchObject({ canDecide: false, isApprover: true });
+    expect(await of(u.staff)).toMatchObject({ canDecide: false, isApprover: false });
+  });
+
   it("is not found for a person who may not see it, and for a ticket that does not exist", async () => {
     const t = await raise(u.req);
     for (const [who, code] of [[u.outsider, t.code], [u.staff, t.code], [u.req, "TN-999999"], [u.req, "junk"]] as const) {

@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TimelineEntry } from "@/lib/ticket-view";
-import type { PolicyUser } from "@/server/auth/policy";
+import { can, type PolicyUser } from "@/server/auth/policy";
 import { parseFieldSchema, type FieldDef } from "@/server/catalog/field-schema";
 import type { TicketDto } from "@/server/tickets/dto";
 import { getTicket } from "@/server/tickets/service";
@@ -12,6 +12,10 @@ export type TicketDetail = {
   fields: { label: string; value: string }[];
   timeline: TimelineEntry[];
   approved: boolean;
+  /** The viewer may approve, reject or send back this request now. */
+  canDecide: boolean;
+  /** The request was sent to the viewer for approval (also after the decision). */
+  isApprover: boolean;
 };
 
 const record = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -47,6 +51,11 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
   const row = await db.ticket.findUniqueOrThrow({
     where: { code },
     select: {
+      requesterId: true,
+      approverId: true,
+      groupId: true,
+      status: true,
+      routedAt: true,
       category: { select: { fieldSchema: true } },
       // seq is the order of the history, never the time.
       auditEvents: { orderBy: { seq: "asc" }, select: { id: true, type: true, createdAt: true, toStatus: true, diff: true, actor: { select: { name: true } } } },
@@ -76,5 +85,13 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
     };
   });
 
-  return { ticket, fields: labelled(row.category.fieldSchema, ticket.extra), timeline, approved: timeline.some((e) => e.type === "APPROVED") };
+  const policyTicket = { requesterId: row.requesterId, approverId: row.approverId, groupId: row.groupId, status: row.status, routed: row.routedAt !== null };
+  return {
+    ticket,
+    fields: labelled(row.category.fieldSchema, ticket.extra),
+    timeline,
+    approved: timeline.some((e) => e.type === "APPROVED"),
+    canDecide: can(actor, "ticket:approve", policyTicket),
+    isApprover: row.approverId === actor.id,
+  };
 }
