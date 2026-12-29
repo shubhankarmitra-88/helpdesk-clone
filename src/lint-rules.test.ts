@@ -16,10 +16,13 @@ async function messages(code: string, filePath: string): Promise<string[]> {
 const ROLE = "Do not check roles";
 const COMPUTED = "breaks for names like __proto__";
 const HOOK = "Test hooks must use a block body";
+const LIKE = "Do not write contains/startsWith/endsWith";
 
 const roleCheck = 'export const f = (user: { roles: string[] }) => user.roles.includes("ADMIN");\n';
 const roleIndex = "export const f = (user: { roles: string[] }) => user.roles[0];\n";
 const computedAssign = "export const f = (m: Record<string, string[]>, k: string) => (m[k] ??= []).push('x');\n";
+const rawLike = "export const where = (q: string) => ({ title: { contains: q, mode: 'insensitive' } });\n";
+const rawStartsWith = "export const where = (q: string) => ({ title: { startsWith: q } });\n";
 const hook = 'import { beforeEach } from "vitest";\nconst f = () => 1;\nbeforeEach(() => f());\n';
 
 describe("lint rules (they must all be active together)", () => {
@@ -59,5 +62,25 @@ describe("lint rules (they must all be active together)", () => {
   it("does not flag a plain ??= on a variable or a fixed property", async () => {
     const sample = "export const f = (a: number | undefined, o: { b?: number }) => {\n  a ??= 1;\n  o.b ??= 2;\n  return [a, o];\n};\n";
     expect(await messages(sample, "src/server/x.ts")).toEqual([]);
+  });
+
+  it("bans a raw contains / startsWith / endsWith in normal source files (Prisma does not escape % and _): use ilike()", async () => {
+    expect((await messages(rawLike, "src/server/x.ts")).some((m) => m.includes(LIKE))).toBe(true);
+    expect((await messages(rawStartsWith, "src/server/x.ts")).some((m) => m.includes(LIKE))).toBe(true);
+    expect((await messages("export const w = { endsWith: 'x' };\n", "src/app/x.tsx")).some((m) => m.includes(LIKE))).toBe(true);
+  });
+
+  it("allows it only in like.ts (the helper) and in tests", async () => {
+    expect((await messages(rawLike, "src/server/tickets/like.ts")).some((m) => m.includes(LIKE))).toBe(false);
+    expect((await messages(rawLike, "src/server/x.test.ts")).some((m) => m.includes(LIKE))).toBe(false);
+  });
+
+  it("the like rule does not hide the others, and the others do not hide it", async () => {
+    const all = await messages(roleCheck + computedAssign + rawLike, "src/server/x.ts");
+    for (const expected of [ROLE, COMPUTED, LIKE]) expect(all.some((m) => m.includes(expected)), expected).toBe(true);
+    expect((await messages(rawLike, "src/server/auth/policy.ts")).some((m) => m.includes(LIKE))).toBe(true);
+    const inHelper = await messages(roleCheck + computedAssign, "src/server/tickets/like.ts");
+    expect(inHelper.some((m) => m.includes(ROLE))).toBe(true); // the helper file still gets the other rules
+    expect(inHelper.some((m) => m.includes(COMPUTED))).toBe(true);
   });
 });

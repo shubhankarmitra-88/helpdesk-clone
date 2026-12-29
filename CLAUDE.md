@@ -40,6 +40,7 @@ Checks that already exist (do not duplicate; extend them):
 - `src/lint-rules.test.ts`: every lint rule must be active together (a new rule can silently switch another off). Add a case there when you add a rule. Never write `obj[name] ??= ...`; use a Map or `FieldErrorCollector`.
 - `eslint.config.mjs`: test hooks must have a block body (a returned function is run as cleanup). Role checks
   (`user.roles.includes(...)`) are banned outside `src/server/auth/policy.ts`: use `can()` / `assertCan()`.
+  A raw `contains` / `startsWith` / `endsWith` is banned (Prisma does not escape `%` and `_`): use `ilike()` from `src/server/tickets/like.ts`.
 - `src/server/workflow/guards.test.ts`: a ticket is updated or deleted only through `applyTransition()` (`apply.ts`). Do not call `db.ticket.update*` elsewhere.
 - `src/server/auth/policy.test.ts`: hand-written permission matrix. Adding an action or status without a matrix row fails.
 - `npm run check:lock`: lockfile must pass the newest npm. Never run `npm install` with npm 11 to change deps;

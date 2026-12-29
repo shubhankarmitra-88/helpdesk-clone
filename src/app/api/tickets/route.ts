@@ -24,7 +24,10 @@ export const POST = handleAuthed(
   { can: "ticket:create" },
 );
 
-/** My requests, newest first. Query: status, category, priority, limit (1-50, default 20), cursor. */
+/**
+ * My requests, newest first. Query: status, category, priority, q (part of the title or of the ticket number), limit (1-50, default 20), cursor.
+ * The answer has `total`: all my requests that match the filters and the search.
+ */
 export const GET = handleAuthed(
   async ({ request, user }) => {
     const query = parseListQuery(new URL(request.url).searchParams);

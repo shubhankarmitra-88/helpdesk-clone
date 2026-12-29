@@ -17,6 +17,7 @@ describe("Badge", () => {
     ["red", "text-pill-red", "bg-pill-red/15"],
     ["green", "text-pill-green", "bg-pill-green/15"],
     ["purple", "text-pill-purple", "bg-pill-purple/15"],
+    ["gray", "text-muted-foreground", "bg-muted"],
   ] as const)("applies the %s tone", (tone, text, bg) => {
     const html = renderToStaticMarkup(<Badge tone={tone}>x</Badge>);
     expect(html).toContain(text);

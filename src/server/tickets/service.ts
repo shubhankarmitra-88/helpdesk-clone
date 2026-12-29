@@ -8,8 +8,10 @@ import { pickApprover } from "@/server/tickets/approver";
 import { encodeCursor } from "@/server/tickets/cursor";
 import { toTicketDto, toTicketSummary, type TicketDto, type TicketSummaryDto } from "@/server/tickets/dto";
 import { parseIdempotencyKey } from "@/server/tickets/idempotency";
+import { ilike } from "@/server/tickets/like";
 import { validateCreateInput, type CategoryChoice, type ValidTicketInput } from "@/server/tickets/input";
 import type { ListQuery } from "@/server/tickets/query";
+import { foldStats, type TicketStats } from "@/server/tickets/stats";
 import { initialState } from "@/server/workflow/transitions";
 
 // What the DTOs read: names of the people and the category, never their ids.
@@ -166,34 +168,53 @@ export async function getTicket(db: PrismaClient, actor: PolicyUser, code: strin
   return toTicketDto(row);
 }
 
-/** My requests, newest first, one page at a time. */
-export async function listTickets(db: PrismaClient, actor: PolicyUser, query: ListQuery): Promise<{ tickets: TicketSummaryDto[]; nextCursor: string | null }> {
+/**
+ * My requests, newest first, one page at a time.
+ * `total` is the number of all my requests that match the filters and the search (the cursor and the page size do not change it).
+ * The search matches part of the title, or part of the ticket number, in any letter case. The text is passed as a value
+ * (never joined into a command). Prisma does NOT escape the LIKE wildcards % and _, so ilike() does (lint bans a raw `contains`).
+ */
+export async function listTickets(db: PrismaClient, actor: PolicyUser, query: ListQuery): Promise<{ tickets: TicketSummaryDto[]; nextCursor: string | null; total: number }> {
   assertCan(actor, "ticket:create"); // anyone who may raise requests may list their own
 
-  const where: Prisma.TicketWhereInput = {
+  const matching: Prisma.TicketWhereInput = {
     requesterId: actor.id,
     ...(query.status ? { status: query.status } : {}),
     ...(query.priority ? { priority: query.priority } : {}),
     ...(query.categoryKey ? { category: { key: query.categoryKey } } : {}),
-    ...(query.cursor
-      ? { OR: [{ createdAt: { lt: query.cursor.createdAt } }, { createdAt: query.cursor.createdAt, id: { lt: query.cursor.id } }] }
-      : {}),
+    ...(query.search ? { OR: [{ title: ilike(query.search) }, { code: ilike(query.search) }] } : {}),
   };
+  // The cursor needs its own OR, so it is combined with AND.
+  const where: Prisma.TicketWhereInput = query.cursor
+    ? { AND: [matching, { OR: [{ createdAt: { lt: query.cursor.createdAt } }, { createdAt: query.cursor.createdAt, id: { lt: query.cursor.id } }] }] }
+    : matching;
 
-  const rows = await db.ticket.findMany({
-    where,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: query.limit + 1, // one more than the page, to know whether there is a next page
-    select: {
-      id: true, code: true, title: true, priority: true, status: true, createdAt: true, updatedAt: true, stepEnteredAt: true,
-      category: { select: { key: true, name: true } }, subCategory: { select: { key: true, name: true } },
-    },
-  });
+  const [rows, total] = await Promise.all([
+    db.ticket.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: query.limit + 1, // one more than the page, to know whether there is a next page
+      select: {
+        id: true, code: true, title: true, priority: true, status: true, createdAt: true, updatedAt: true, stepEnteredAt: true,
+        category: { select: { key: true, name: true } }, subCategory: { select: { key: true, name: true } },
+        group: { select: { name: true } }, approver: { select: { name: true } }, assignee: { select: { name: true } },
+      },
+    }),
+    db.ticket.count({ where: matching }),
+  ]);
 
   const page = rows.slice(0, query.limit);
   const last = page[page.length - 1];
   return {
     tickets: page.map(toTicketSummary),
     nextCursor: rows.length > query.limit && last ? encodeCursor({ createdAt: last.createdAt, id: last.id }) : null,
+    total,
   };
+}
+
+/** The numbers on the three cards of the home page: my requests that wait for approval, are being worked on, or are resolved. */
+export async function getTicketStats(db: PrismaClient, actor: PolicyUser): Promise<TicketStats> {
+  assertCan(actor, "ticket:create");
+  const groups = await db.ticket.groupBy({ by: ["status"], where: { requesterId: actor.id }, _count: { _all: true } });
+  return foldStats(groups.map((g) => ({ status: g.status, count: g._count._all })));
 }

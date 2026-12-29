@@ -18,7 +18,7 @@ All routes are new (greenfield). REST-style route handlers under `/api`, JSON, Z
 | Area | Endpoint | Notes |
 |---|---|---|
 | Auth | `GET/POST /api/auth/*` | Auth.js, Google, `hd` domain check |
-| Tickets | `GET /api/tickets` | my requests, newest first. Filters: `status`, `category`, `priority`; `limit` 1-50 (default 20); opaque `cursor`. Unknown, repeated or bad parameters are refused (400). `q` search comes with C6 |
+| Tickets | `GET /api/tickets` | my requests, newest first. Filters: `status`, `category`, `priority`; `q` (part of the title or of the ticket number, 1-100 characters, one line); `limit` 1-50 (default 20); opaque `cursor`. Unknown, repeated or bad parameters are refused (400). The answer has `total` (all matching requests). Each line also has the names of the group, approver and assignee. Search text is passed as a value and its `%` and `_` are escaped by `ilike()` |
 | | `POST /api/tickets` | creates ticket; optional `Idempotency-Key` header (a repeat returns the same ticket: 200 + `Idempotent-Replay: true`; different content with the same key: 409 `IDEMPOTENCY_CONFLICT`). JSON only, at most 64 KB (415 / 413) |
 | | `GET /api/tickets/:code` | |
 | | `PATCH /api/tickets/:code` | edit title, description, extra fields (state-gated) |

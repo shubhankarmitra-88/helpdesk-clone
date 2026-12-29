@@ -110,12 +110,12 @@ describe("GET /api/tickets", () => {
   });
 
   it("reads the query string, calls the service, and returns { tickets, nextCursor } without caching", async () => {
-    listTickets.mockResolvedValue({ tickets: [{ code: "TN-000001" }], nextCursor: "abc" });
-    const res = await get("?status=DONE&category=hardware&limit=5");
+    listTickets.mockResolvedValue({ tickets: [{ code: "TN-000001" }], nextCursor: "abc", total: 41 });
+    const res = await get("?status=DONE&category=hardware&q=%20wifi%20&limit=5");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ tickets: [{ code: "TN-000001" }], nextCursor: "abc" });
+    expect(await res.json()).toEqual({ tickets: [{ code: "TN-000001" }], nextCursor: "abc", total: 41 });
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(listTickets).toHaveBeenCalledWith({ marker: "db" }, requester, { status: "DONE", categoryKey: "hardware", limit: 5 });
+    expect(listTickets).toHaveBeenCalledWith({ marker: "db" }, requester, { status: "DONE", categoryKey: "hardware", search: "wifi", limit: 5 });
   });
 
   it("uses the defaults with no query string", async () => {
@@ -125,9 +125,9 @@ describe("GET /api/tickets", () => {
   });
 
   it("refuses a bad query with 400 and the field names, and never calls the service", async () => {
-    const res = await get("?status=nope&limit=999&typo=1");
+    const res = await get("?status=nope&limit=999&typo=1&q=");
     expect(res.status).toBe(400);
-    expect(Object.keys((await res.json()).error.fields).sort()).toEqual(["limit", "status", "typo"]);
+    expect(Object.keys((await res.json()).error.fields).sort()).toEqual(["limit", "q", "status", "typo"]);
     expect(listTickets).not.toHaveBeenCalled();
   });
 
