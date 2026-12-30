@@ -28,6 +28,9 @@ const detail = (over: Partial<TicketDetail["ticket"]> = {}, rest: Partial<Ticket
   canResolve: false,
   canClose: false,
   assignees: [],
+  comments: [],
+  canComment: false,
+  canCommentInternal: false,
   ...rest,
 });
 const html = (d = detail()) => renderToStaticMarkup(<TicketDetailView detail={d} />);

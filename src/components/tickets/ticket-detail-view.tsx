@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { CommentsSection } from "@/components/comments/comments-section";
 import { DecisionPanel } from "@/components/approvals/decision-panel";
 import { MetaGrid } from "@/components/tickets/meta-grid";
 import { Stepper } from "@/components/tickets/stepper";
@@ -49,6 +50,10 @@ export function TicketDetailView({ detail }: { detail: TicketDetail }) {
           </dl>
         </section>
       )}
+      <section>
+        <h2 className={heading}>Comments</h2>
+        <CommentsSection code={ticket.code} comments={detail.comments} canComment={detail.canComment} canCommentInternal={detail.canCommentInternal} />
+      </section>
       <section>
         <h2 className={heading}>Activity</h2>
         <Timeline entries={timeline} group={ticket.group.name} />
