@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { auth } from "@/auth";
 import { loadActiveUser } from "@/server/auth/active-user";
@@ -14,6 +15,8 @@ export type { CurrentUser };
  * It is NOT kept between requests, so nothing here can go stale.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  // Wait for a real request. Next.js may render a page ahead of time, and Auth.js makes random values when it starts.
+  await connection();
   const session = await auth();
   return loadActiveUser(getDb(), session?.user?.id);
 });
