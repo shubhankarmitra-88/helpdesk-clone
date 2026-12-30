@@ -2,11 +2,13 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { getEnv } from "@/server/env";
 
-export function createDb(connectionString: string | undefined): PrismaClient {
+export function createDb(connectionString: string | undefined, pool: { max?: number } = {}): PrismaClient {
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set. Copy .env.example to .env.local.");
   }
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  // Prisma's default is to give up after 2 s without a free connection, and the user gets an error.
+  // A short wait is better: the database may be busy, or the machine slow.
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString, ...pool }), transactionOptions: { maxWait: 10_000, timeout: 10_000 } });
 }
 
 // One client per process. In development, hot reload re-runs this file but keeps globalThis, so the client lives there.
