@@ -214,6 +214,10 @@ const RULES: Record<TransitionEventType, Rule> = {
   },
 };
 
+/** May this person do this to the ticket now? For showing buttons; planTransition checks again when they are used. */
+export const allows = (type: TransitionEventType, ticket: PolicyTicket, actor: PolicyUser): boolean =>
+  can(actor, "ticket:view", ticket) && RULES[type].from.includes(ticket.status) && can(actor, RULES[type].action, ticket);
+
 /**
  * Decides what the event does to the ticket, or throws. It changes nothing and reads nothing from outside:
  * `ctx.assignee` is the user named by a `reassign` event, loaded by the caller (null when the id is unknown).

@@ -1,4 +1,4 @@
-import { Bell, CircleCheck, Home, LogOut, Plus } from "lucide-react";
+import { Bell, CircleCheck, Home, Inbox, LogOut, Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/(app)/actions";
@@ -28,6 +28,9 @@ export function Sidebar() {
           <NavLink href="/"><Home size={16} /> My Tickets</NavLink>
         </Suspense>
         <Suspense fallback={null}>
+          <QueueLink />
+        </Suspense>
+        <Suspense fallback={null}>
           <ApprovalsLink />
         </Suspense>
       </nav>
@@ -44,6 +47,12 @@ export function Sidebar() {
       </div>
     </aside>
   );
+}
+
+async function QueueLink() {
+  const user = await getCurrentUser();
+  if (!user || !can(user, "queue:view")) return null;
+  return <NavLink href="/queue"><Inbox size={16} /> Queue</NavLink>;
 }
 
 // Not a guard: the page and the API check the permission. This only hides a link that would be of no use.

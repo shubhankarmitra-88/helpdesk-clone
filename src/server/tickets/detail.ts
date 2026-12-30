@@ -1,9 +1,10 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TimelineEntry } from "@/lib/ticket-view";
-import { can, type PolicyUser } from "@/server/auth/policy";
+import { can, isAssignable, type PolicyUser } from "@/server/auth/policy";
 import { parseFieldSchema, type FieldDef } from "@/server/catalog/field-schema";
 import type { TicketDto } from "@/server/tickets/dto";
 import { getTicket } from "@/server/tickets/service";
+import { allows, type TransitionEventType } from "@/server/workflow/transitions";
 
 /** Everything the ticket page shows. Names only: no ids, no e-mail addresses. */
 export type TicketDetail = {
@@ -18,8 +19,14 @@ export type TicketDetail = {
   canWithdraw: boolean;
   /** The definitions of the extra fields, for the edit form. */
   fieldDefs: FieldDef[];
-  /** The request was sent to the viewer for approval (also after the decision). */
-  isApprover: boolean;
+  canPickUp: boolean;
+  canStart: boolean;
+  canResolve: boolean;
+  canClose: boolean;
+  /** The people a lead can give the request to. Empty for everyone else. */
+  assignees: { id: string; name: string }[];
+  /** The list the viewer most likely came from. */
+  backTo: "/" | "/approvals" | "/queue";
 };
 
 const record = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -64,6 +71,7 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
       groupId: true,
       status: true,
       routedAt: true,
+      assigneeId: true,
       category: { select: { fieldSchema: true } },
       // seq is the order of the history, never the time.
       auditEvents: { orderBy: { seq: "asc" }, select: { id: true, type: true, createdAt: true, toStatus: true, diff: true, actor: { select: { name: true } } } },
@@ -99,15 +107,26 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
   });
 
   const policyTicket = { requesterId: row.requesterId, approverId: row.approverId, groupId: row.groupId, status: row.status, routed: row.routedAt !== null };
+  const may = (type: TransitionEventType) => allows(type, policyTicket, actor);
+  const members = may("reassign")
+    ? await db.user.findMany({ where: { groupId: row.groupId, active: true }, orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true, roles: true, groupId: true, active: true } })
+    : [];
+  const mine = row.requesterId === actor.id;
+
   return {
     ticket,
     fields: labelled(defs ?? [], ticket.extra),
     fieldDefs: defs ?? [],
-    canEdit: defs !== null && can(actor, "ticket:edit", policyTicket),
-    canWithdraw: can(actor, "ticket:withdraw", policyTicket),
+    canEdit: defs !== null && may("edit"),
+    canWithdraw: may("withdraw"),
     timeline,
     approved: timeline.some((e) => e.type === "APPROVED"),
-    canDecide: can(actor, "ticket:approve", policyTicket),
-    isApprover: row.approverId === actor.id,
+    canDecide: may("approve"),
+    canPickUp: may("assign"),
+    canStart: may("start"),
+    canResolve: may("resolve"),
+    canClose: may("close"),
+    assignees: members.filter((m) => m.id !== row.assigneeId && isAssignable(m, policyTicket)).map(({ id, name }) => ({ id, name })),
+    backTo: row.approverId === actor.id ? "/approvals" : !mine && can(actor, "queue:view") && row.groupId === actor.groupId ? "/queue" : "/",
   };
 }

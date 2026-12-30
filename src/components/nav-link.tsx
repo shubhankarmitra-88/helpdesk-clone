@@ -6,7 +6,7 @@ import { navClass } from "@/components/nav-class";
 import { cn } from "@/lib/utils";
 
 /** A link of the side bar. It is highlighted on its own page; a ticket page belongs to "My Tickets". */
-export function NavLink({ href, children }: { href: "/" | "/approvals"; children: React.ReactNode }) {
+export function NavLink({ href, children }: { href: "/" | "/approvals" | "/queue"; children: React.ReactNode }) {
   const path = usePathname();
   const active = path === href || (href === "/" && path.startsWith("/tickets/") && path !== "/tickets/new");
   return (

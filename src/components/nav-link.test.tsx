@@ -5,7 +5,7 @@ let path = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => path }));
 const { NavLink } = await import("@/components/nav-link");
 
-const current = (at: string, href: "/" | "/approvals") => {
+const current = (at: string, href: "/" | "/approvals" | "/queue") => {
   path = at;
   return renderToStaticMarkup(<NavLink href={href}>x</NavLink>).includes('aria-current="page"');
 };
@@ -21,5 +21,10 @@ describe("NavLink", () => {
     expect(current("/approvals", "/approvals")).toBe(true);
     expect(current("/", "/approvals")).toBe(false);
     expect(current("/tickets/TN-000001", "/approvals")).toBe(false);
+  });
+  it("marks Queue on the queue only", () => {
+    expect(current("/queue", "/queue")).toBe(true);
+    expect(current("/queue", "/")).toBe(false);
+    expect(current("/tickets/TN-000001", "/queue")).toBe(false);
   });
 });
