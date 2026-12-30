@@ -12,7 +12,7 @@ import { can } from "@/shared/auth/policy";
  * screen during navigation. Only the user's name needs the request, so only it streams in.
  * `data-shell` is checked by `npm run check:shell`.
  */
-export function Sidebar() {
+export function Sidebar({ bell }: { bell: React.ReactNode }) {
   return (
     <aside data-shell="app" className="fixed inset-y-0 left-0 flex w-[var(--sidebar-width)] flex-col bg-sidebar p-3.5 text-topbar-foreground">
       <div className="px-1 pb-4 pt-1 font-display text-[15px] font-bold text-white">Helpdesk</div>
@@ -35,7 +35,10 @@ export function Sidebar() {
         </Suspense>
       </nav>
       <div className="mt-auto flex items-center gap-3 border-t border-white/10 pt-3 text-sm">
-        <Bell size={16} />
+        {/* usePathname needs the request on a ticket page, so the shell has the icon without the button. */}
+        <Suspense fallback={<Bell size={16} />}>
+          {bell}
+        </Suspense>
         <Suspense fallback={<span aria-hidden className="h-4 min-w-0 flex-1 animate-pulse rounded bg-white/10" />}>
           <SidebarUserName />
         </Suspense>

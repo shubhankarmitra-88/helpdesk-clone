@@ -6,6 +6,13 @@ describe("parseEnv", () => {
     expect(parseEnv({})).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined, DATABASE_URL: undefined, AUTH_SECRET: undefined, AUTH_URL: undefined, AUTH_GOOGLE_ID: undefined, AUTH_GOOGLE_SECRET: undefined, ALLOWED_EMAIL_DOMAIN: "digit88.com", ENABLE_DEMO_LOGIN: undefined, STORAGE_DIR: undefined });
   });
 
+  it("needs the mail key and the sender address together", () => {
+    expect(() => parseEnv({ MAILEROO_API_KEY: "k" })).toThrow(/MAIL_FROM/);
+    expect(() => parseEnv({ MAIL_FROM: "desk@example.com" })).toThrow(/MAILEROO_API_KEY/);
+    expect(() => parseEnv({ MAILEROO_API_KEY: "k", MAIL_FROM: "not an address" })).toThrow(/MAIL_FROM/);
+    expect(parseEnv({ MAILEROO_API_KEY: "k", MAIL_FROM: "desk@example.com" }).MAIL_FROM).toBe("desk@example.com");
+  });
+
   it("needs a folder for files in production", () => {
     const ok = { NODE_ENV: "production", AUTH_SECRET: "s".repeat(32), AUTH_URL: "https://x.example.com" };
     expect(() => parseEnv(ok)).toThrow(/STORAGE_DIR/);

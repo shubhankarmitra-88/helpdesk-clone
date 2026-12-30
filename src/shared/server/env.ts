@@ -13,6 +13,9 @@ const baseSchema = z.object({
   RELEASE: z.preprocess(blankIsUnset, z.string().max(100).optional()),
   // Folder for uploaded files (src/shared/server/storage.ts). Required in production, on a permanent disk.
   STORAGE_DIR: z.preprocess(blankIsUnset, z.string().optional()),
+  // Email (src/shared/server/mail.ts, sent by `npm run worker`). Both or neither.
+  MAILEROO_API_KEY: z.preprocess(blankIsUnset, z.string().optional()),
+  MAIL_FROM: z.preprocess(blankIsUnset, z.email().optional()),
   APP_URL: z.preprocess(blankIsUnset, z.url().optional()),
   // Required by the database layer (src/shared/server/db.ts), checked there on first use.
   DATABASE_URL: z.preprocess(blankIsUnset, z.url({ protocol: /^postgres(ql)?$/ }).optional()),
@@ -34,6 +37,9 @@ const baseSchema = z.object({
 });
 
 const schema = baseSchema.superRefine((env, ctx) => {
+  if (Boolean(env.MAILEROO_API_KEY) !== Boolean(env.MAIL_FROM)) {
+    ctx.addIssue({ code: "custom", path: [env.MAIL_FROM ? "MAILEROO_API_KEY" : "MAIL_FROM"], message: "is required: set MAILEROO_API_KEY and MAIL_FROM together" });
+  }
   if (env.NODE_ENV === "production") {
     if (!env.AUTH_SECRET) {
       ctx.addIssue({ code: "custom", path: ["AUTH_SECRET"], message: "is required when NODE_ENV=production" });

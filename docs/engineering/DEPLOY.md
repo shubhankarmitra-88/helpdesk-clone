@@ -18,3 +18,9 @@ The app follows [The Twelve-Factor App](https://12factor.net).
 - Uploaded files are on local disk in `STORAGE_DIR`: it needs a permanent disk, a backup, and only one web process.
   Move to an object store before you run more than one: write it behind `src/shared/server/storage.ts`.
 - There is no virus scan yet.
+
+## Email
+
+- Notifications are sent by a second process: `npm run worker`. Without it, the bell works and no email leaves.
+- Set `MAILEROO_API_KEY` (a sending key of a domain that you verified in Maileroo) and `MAIL_FROM` (an address on that domain). Set `APP_URL` to the public address: the links in the email use it.
+- The worker tries a failed email again after 1, 5, 30 and 30 minutes. Emails older than 24 hours are not sent.

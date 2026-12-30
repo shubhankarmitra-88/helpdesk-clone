@@ -33,6 +33,7 @@ Checks that already exist (do not duplicate; extend them):
 - `src/shared/auth/guards.test.ts` (scanner: `guard-scan.ts`): every page calls `requireUser()` / `getCurrentUser()`; every non-public API
   route exports each method through `handleAuthed()`; every server action file checks the user. New API routes use `handleAuthed`.
 - Mutation checks on new tests: break the code on purpose, confirm a test fails.
+- `.githooks/pre-push`: lint, typecheck and all tests run before every push. Do not use `--no-verify`.
 - CI (`.github/workflows/ci.yml`): lockfile check, lint, typecheck, db migrate, tests, build, shell check, smoke, e2e.
 - `scripts/smoke.mjs` (`npm run smoke`): starts the BUILT app and sends real requests. Catches bugs that
   only show at runtime (for example a proxy that builds fine and then returns 500 everywhere).

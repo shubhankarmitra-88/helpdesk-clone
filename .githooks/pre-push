@@ -1,0 +1,18 @@
+#!/bin/sh
+# Runs before every `git push` (turned on by the "prepare" script of package.json). A failure stops the push.
+# It runs the fast checks. Build, smoke and the browser tests run in CI.
+# Skip it once, on purpose: git push --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# Without a database the integration tests are skipped, and a skipped test proves nothing.
+export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://helpdesk:helpdesk@localhost:5432/helpdesk_test}"
+
+git diff --quiet HEAD || echo "pre-push: note: you have changes that are not committed. The checks see them, the push does not."
+
+for check in lint typecheck test; do
+  echo "pre-push: npm run $check"
+  npm run -s "$check" || {
+    echo "pre-push: '$check' failed. Nothing was pushed. (Is the database up? npm run db:up)"
+    exit 1
+  }
+done
