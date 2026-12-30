@@ -59,6 +59,7 @@ export const TICKET_ACTIONS = [
   "comment:create_public",
   "comment:create_internal",
   "comment:view_internal",
+  "attachment:add",
 ] as const;
 
 export type GlobalAction = (typeof GLOBAL_ACTIONS)[number];
@@ -130,6 +131,8 @@ const TICKET_RULES: Record<TicketAction, (u: PolicyUser, t: PolicyTicket) => boo
   "comment:create_public": isParticipant,
   "comment:create_internal": staffCanAct,
   "comment:view_internal": (u, t) => staffCanAct(u, t) || isAdmin(u),
+  // Add a file, or remove your own. Everyone who may see the request may read its files (ticket:view).
+  "attachment:add": (u, t) => !isTerminal(t.status) && isParticipant(u, t),
 };
 
 const isGlobalAction = (action: string): action is GlobalAction => Object.hasOwn(GLOBAL_RULES, action);

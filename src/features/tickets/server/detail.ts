@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TimelineEntry } from "@/features/tickets/lib/ticket-view";
+import { listAttachments, type AttachmentDto } from "@/features/attachments/server/service";
 import { listComments, type CommentDto } from "@/features/comments/server/service";
 import { can, isAssignable, type PolicyUser } from "@/shared/auth/policy";
 import { parseFieldSchema, type FieldDef } from "@/features/catalog/server/field-schema";
@@ -30,6 +31,9 @@ export type TicketDetail = {
   comments: CommentDto[];
   canComment: boolean;
   canCommentInternal: boolean;
+  attachments: AttachmentDto[];
+  /** May add a file (and remove their own). */
+  canAttach: boolean;
   /** The list the viewer most likely came from. */
   backTo: "/" | "/approvals" | "/queue";
 };
@@ -121,6 +125,8 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
   return {
     ticket,
     comments: await listComments(db, actor, code),
+    attachments: await listAttachments(db, actor, code),
+    canAttach: can(actor, "attachment:add", policyTicket),
     canComment: can(actor, "comment:create_public", policyTicket),
     canCommentInternal: can(actor, "comment:create_internal", policyTicket),
     fields: labelled(defs ?? [], ticket.extra),

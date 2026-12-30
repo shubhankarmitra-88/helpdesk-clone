@@ -38,6 +38,7 @@ model User {
   assignedTickets  Ticket[]     @relation("TicketAssignee")
   auditEvents      AuditEvent[] @relation("AuditActor")
   comments         Comment[]    @relation("CommentAuthor")
+  attachments      Attachment[] @relation("AttachmentUploader")
 
   @@index([managerId])
   @@index([groupId])
@@ -184,6 +185,7 @@ model Ticket {
 
   auditEvents AuditEvent[]
   comments    Comment[]
+  attachments Attachment[]
 
   @@unique([requesterId, idempotencyKey])
   @@index([requesterId, createdAt])
@@ -233,6 +235,25 @@ model Comment {
   ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
   authorId String
   author   User   @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
+}
+
+/// A file on a ticket. The bytes are in the storage (src/shared/server/storage.ts) under `storageKey`.
+/// Never hard-deleted (deletedAt).
+model Attachment {
+  id         String    @id @default(uuid())
+  name       String
+  mime       String
+  size       Int
+  storageKey String    @unique
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  ticketId   String
+  ticket     Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  uploaderId String
+  uploader   User   @relation("AttachmentUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
 
   @@index([ticketId, createdAt])
 }

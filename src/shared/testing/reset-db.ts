@@ -6,7 +6,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
  * The ticket code sequence restarts, so the first ticket of a test is TN-000001.
  */
 export async function resetDb(db: PrismaClient): Promise<void> {
-  await db.$executeRawUnsafe('TRUNCATE TABLE "Comment", "AuditEvent", "Ticket"');
+  await db.$executeRawUnsafe('TRUNCATE TABLE "Attachment", "Comment", "AuditEvent", "Ticket"');
   await db.$executeRawUnsafe("ALTER SEQUENCE ticket_code_seq RESTART WITH 1");
   await db.subCategory.deleteMany();
   await db.category.deleteMany();

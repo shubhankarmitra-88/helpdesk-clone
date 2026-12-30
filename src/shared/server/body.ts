@@ -9,7 +9,7 @@ const isJson = (contentType: string | null) => {
 };
 
 /** Reads the body as bytes, and stops as soon as it is over the limit (a stream may have no content-length). */
-async function readLimited(request: Request, maxBytes: number): Promise<Uint8Array> {
+export async function readLimited(request: Request, maxBytes: number): Promise<Uint8Array> {
   const reader = request.body?.getReader();
   if (!reader) return new Uint8Array(0);
   const chunks: Uint8Array[] = [];

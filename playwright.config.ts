@@ -28,6 +28,7 @@ export default defineConfig({
     reuseExistingServer: false, // never test against a server that someone else started
     env: {
       DATABASE_URL: testDatabaseUrl(),
+      STORAGE_DIR: ".data/e2e-uploads",
       // Empty strings win over .env.local (Next does not overwrite variables that are already set).
       ENABLE_DEMO_LOGIN: "",
       AUTH_GOOGLE_ID: "",

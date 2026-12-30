@@ -56,6 +56,7 @@ const waiting: Expect = {
   "ticket:assign": NO_ONE, "ticket:reassign": NO_ONE, "ticket:change_status": NO_ONE, "ticket:close": NO_ONE,
   "ticket:change_priority": OWNERS, "ticket:nudge": NUDGERS, "ticket:escalate": OWNERS,
   "comment:create_public": TALK_UNROUTED, "comment:create_internal": NO_ONE, "comment:view_internal": ["admin"],
+  "attachment:add": TALK_UNROUTED,
 };
 const needsChanges: Expect = { ...waiting, "ticket:approve": NO_ONE, "ticket:reject": NO_ONE, "ticket:request_changes": NO_ONE };
 const approvedNotRouted: Expect = { ...needsChanges, "ticket:edit": NO_ONE }; // APPROVED is not editable
@@ -65,13 +66,14 @@ const pending: Expect = {
   "ticket:assign": STAFF, "ticket:reassign": LEADS, "ticket:change_status": STAFF, "ticket:close": NO_ONE,
   "ticket:change_priority": [...OWNERS, ...STAFF], "ticket:nudge": NUDGERS, "ticket:escalate": OWNERS,
   "comment:create_public": TALK_ROUTED, "comment:create_internal": STAFF, "comment:view_internal": [...STAFF, "admin"],
+  "attachment:add": TALK_ROUTED,
 };
 const inProgress: Expect = { ...pending, "ticket:edit": NO_ONE }; // work started: editing closes
-const finished: Expect = { ...inProgress, "ticket:withdraw": NO_ONE, "ticket:change_priority": NO_ONE, "ticket:nudge": NO_ONE, "ticket:escalate": NO_ONE };
+const finished: Expect = { ...inProgress, "attachment:add": NO_ONE, "ticket:withdraw": NO_ONE, "ticket:change_priority": NO_ONE, "ticket:nudge": NO_ONE, "ticket:escalate": NO_ONE };
 const resolved: Expect = { ...finished, "ticket:close": OWNERS }; // only a RESOLVED ticket can be closed, and only by the requester
 const closedNotRouted: Expect = {
   ...waiting, "ticket:edit": NO_ONE, "ticket:withdraw": NO_ONE, "ticket:approve": NO_ONE, "ticket:reject": NO_ONE,
-  "ticket:request_changes": NO_ONE, "ticket:change_priority": NO_ONE, "ticket:nudge": NO_ONE, "ticket:escalate": NO_ONE,
+  "ticket:request_changes": NO_ONE, "ticket:change_priority": NO_ONE, "ticket:nudge": NO_ONE, "ticket:escalate": NO_ONE, "attachment:add": NO_ONE,
 };
 
 const scenarios: { name: string; status: TicketStatus; routed: boolean; expected: Expect }[] = [

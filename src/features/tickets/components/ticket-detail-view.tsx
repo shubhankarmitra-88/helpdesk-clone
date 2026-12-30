@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { AttachmentsSection } from "@/features/attachments/components/attachments-section";
 import { CommentsSection } from "@/features/comments/components/comments-section";
 import { DecisionPanel } from "@/features/approvals/components/decision-panel";
 import { MetaGrid } from "@/features/tickets/components/meta-grid";
@@ -50,6 +51,10 @@ export function TicketDetailView({ detail }: { detail: TicketDetail }) {
           </dl>
         </section>
       )}
+      <section>
+        <h2 className={heading}>Attachments</h2>
+        <AttachmentsSection code={ticket.code} attachments={detail.attachments} canAdd={detail.canAttach} />
+      </section>
       <section>
         <h2 className={heading}>Comments</h2>
         <CommentsSection code={ticket.code} comments={detail.comments} canComment={detail.canComment} canCommentInternal={detail.canCommentInternal} />

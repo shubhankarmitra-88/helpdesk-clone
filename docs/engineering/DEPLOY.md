@@ -15,5 +15,6 @@ The app follows [The Twelve-Factor App](https://12factor.net).
 - Keep the same Postgres version in development, CI and production (now 17).
 
 ## Limits
-- Files on local disk (attachments, step E1) need a permanent disk and only one web process.
-  Move to an object store before you run more than one.
+- Uploaded files are on local disk in `STORAGE_DIR`: it needs a permanent disk, a backup, and only one web process.
+  Move to an object store before you run more than one: write it behind `src/shared/server/storage.ts`.
+- There is no virus scan yet.

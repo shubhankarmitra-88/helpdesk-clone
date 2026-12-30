@@ -11,6 +11,7 @@ src/
     queue/      server/, components/
     comments/   server/, components/
     catalog/    server/
+    attachments/ server/, components/, lib/
   shared/       auth/, server/ (db, env, errors, http, log), ui/, layout/, lib/, seed/, testing/, types/
   auth.ts       Auth.js entry
   proxy.ts      Next.js proxy
