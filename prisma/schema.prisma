@@ -39,6 +39,7 @@ model User {
   auditEvents      AuditEvent[] @relation("AuditActor")
   comments         Comment[]    @relation("CommentAuthor")
   attachments      Attachment[] @relation("AttachmentUploader")
+  notifications    Notification[]
 
   @@index([managerId])
   @@index([groupId])
@@ -185,7 +186,8 @@ model Ticket {
 
   auditEvents AuditEvent[]
   comments    Comment[]
-  attachments Attachment[]
+  attachments   Attachment[]
+  notifications Notification[]
 
   @@unique([requesterId, idempotencyKey])
   @@index([requesterId, createdAt])
@@ -256,4 +258,42 @@ model Attachment {
   uploader   User   @relation("AttachmentUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
 
   @@index([ticketId, createdAt])
+}
+
+enum NotificationType {
+  APPROVAL_NEEDED
+  NEW_IN_QUEUE
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+  PICKED_UP
+  ASSIGNED_TO_YOU
+  STARTED
+  RESOLVED
+  CLOSED
+  WITHDRAWN
+  COMMENT
+}
+
+/// One line under the bell. It holds no text of the ticket: the words come from `type`, the rest from the ticket
+/// when it is read, and only if the person may still see it.
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  createdAt DateTime         @default(now())
+  readAt    DateTime?
+
+  // The email of this notification (the outbox). `emailDueAt` is null when there is nothing (more) to send.
+  emailDueAt    DateTime?
+  emailAttempts Int       @default(0)
+  emailSentAt   DateTime?
+  emailError    String?
+
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([emailDueAt])
 }

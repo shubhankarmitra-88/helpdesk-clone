@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { notify } from "@/features/notifications/server/notify";
 import { assertCan, can, type PolicyTicket, type PolicyUser } from "@/shared/auth/policy";
 import { countCharacters, hasForbiddenControlCharacters } from "@/features/catalog/server/validate";
 import { AppError, FieldErrorCollector } from "@/shared/server/errors";
@@ -95,7 +96,11 @@ export async function addComment(db: PrismaClient, actor: PolicyUser, code: stri
   errors.throwIfAny();
 
   if (!mayWrite(actor, ticket, visibility as Visibility)) throw new AppError("FORBIDDEN", "You are not allowed to do that.");
-  const row = await db.comment.create({ data: { ticketId: id, authorId: actor.id, body: text, visibility: visibility as Visibility, createdAt: now }, include: WITH_AUTHOR });
+  const row = await db.$transaction(async (tx) => {
+    const made = await tx.comment.create({ data: { ticketId: id, authorId: actor.id, body: text, visibility: visibility as Visibility, createdAt: now }, include: WITH_AUTHOR });
+    await notify(tx, id, { kind: visibility === "INTERNAL" ? "comment_internal" : "comment_public", actorId: actor.id, from: ticket.status }, now);
+    return made;
+  });
   return toDto(actor, ticket, row, now);
 }
 

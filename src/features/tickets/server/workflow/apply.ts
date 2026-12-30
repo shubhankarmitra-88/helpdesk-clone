@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient, Ticket } from "@/generated/prisma/client";
+import { notify } from "@/features/notifications/server/notify";
 import type { PolicyUser } from "@/shared/auth/policy";
 import { AppError } from "@/shared/server/errors";
 import { planTransition, type TransitionEvent } from "@/features/tickets/server/workflow/transitions";
@@ -61,6 +62,8 @@ export async function applyTransition(db: PrismaClient, code: string, event: Tra
         },
       });
     }
+
+    await notify(tx, ticket.id, { kind: event.type, actorId: actor.id, from: ticket.status }, now);
 
     return tx.ticket.findUniqueOrThrow({ where: { id: ticket.id } });
   });

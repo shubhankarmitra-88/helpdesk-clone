@@ -6,7 +6,7 @@
 // `next build` all pass in that case. This script starts `next start` and asks real questions.
 //
 // Needs a reachable DATABASE_URL (CI has a Postgres service; locally use `npm run db:up`).
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 
@@ -130,7 +130,16 @@ async function phaseDemoRefused() {
   }
 }
 
+// The worker is a second process that no unit test starts. Without a mail key it must load, explain, and exit.
+function phaseWorker() {
+  console.log("\n# Worker without a mail key");
+  const run = spawnSync("npm", ["run", "worker"], { env: { ...process.env, MAILEROO_API_KEY: "", MAIL_FROM: "" }, encoding: "utf8", timeout: 30_000 });
+  const output = `${run.stdout}${run.stderr}`;
+  record("the worker starts and says that email is not set up", run.status === 1 && output.includes("Email is not set up"), `exit ${run.status}: ${output.slice(-600)}`);
+}
+
 try {
+  phaseWorker();
   await phaseProduction();
   await phaseDemoRefused();
 } catch (error) {

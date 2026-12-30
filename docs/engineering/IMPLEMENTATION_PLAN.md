@@ -28,8 +28,9 @@ Date: 2026-12-24 · Source: `docs/product/PRD.md`, `docs/engineering/TECH_DESIGN
 | D2 routing rules | Done | No separate step: built in C1 (category group and approval), C5 (create) and D1 (approve). Changing the rules comes with G1 |
 | D3 resolver queue | Done | `/queue` and `GET /api/queue` (open requests of my group, oldest first). `POST /api/tickets/:code/assign` (pick up, or a lead gives it to someone) and `.../status` (start, resolve, close). Buttons on the ticket page; the requester confirms a resolved request. All changes go through `applyTransition()`. Checked in a real Chrome (16 checks) |
 | D4 comments | Done | New `Comment` table (migration `add_comments`). `GET/POST /api/tickets/:code/comments`, `PATCH/DELETE .../comments/:id` (author, 5 minutes, soft delete). Internal notes are left out in the database query for people who may not read them. Comments are not in the history, so it cannot reveal an internal note. No @mentions and no attachments yet. Checked in a real Chrome (12 checks) |
-| E1 attachments | Done (in review) | Local disk behind `src/shared/server/storage.ts` (`STORAGE_DIR`), new `Attachment` table (migration `add_attachments`). Upload, download, remove own, on the ticket page. Upload goes through the app (no presign) and skips `proxy.ts`, which cuts bodies at 10 MB. Not built: virus scan and `scan_status`, files on comments, files on the new request form |
-| E2 onward | Not started | |
+| E1 attachments | Done | Local disk behind `src/shared/server/storage.ts` (`STORAGE_DIR`), new `Attachment` table (migration `add_attachments`). Upload, download, remove own, on the ticket page. Upload goes through the app (no presign) and skips `proxy.ts`, which cuts bodies at 10 MB. Not built: virus scan and `scan_status`, files on comments, files on the new request form |
+| E2 notifications | Done (in review) | Bell in the side bar, `Notification` table that is also the email outbox, sender for Maileroo (no SDK), `npm run worker`. Written in the same transaction as the change. Not built: a setting for which events send email, an alert for given-up emails |
+| E3 onward | Not started | |
 
 Extra shift-left checks added along the way (see `docs/engineering/shift-left.md`): `check:lock`, `smoke`, `check:shell`, an ESLint rule for test hooks, and `guards.test.ts`.
 

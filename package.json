@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "worker": "tsx scripts/worker.ts",
     "release": "prisma migrate deploy && tsx prisma/seed-catalog.ts",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",

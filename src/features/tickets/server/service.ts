@@ -1,3 +1,4 @@
+import { notify } from "@/features/notifications/server/notify";
 import { isDeepStrictEqual } from "node:util";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { assertCan, type PolicyTicket, type PolicyUser } from "@/shared/auth/policy";
@@ -135,6 +136,7 @@ export async function createTicket(
           },
         });
       }
+      await notify(tx, ticket.id, { kind: "create", actorId: actor.id, from: state.status }, now);
       return ticket;
     });
     return { ticket: toTicketDto(created), created: true };
