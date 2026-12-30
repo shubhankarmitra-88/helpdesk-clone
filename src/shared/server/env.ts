@@ -11,6 +11,8 @@ const baseSchema = z.object({
   ),
   // Name of the running release (a tag or commit), set by the deployment. It is written on every log line.
   RELEASE: z.preprocess(blankIsUnset, z.string().max(100).optional()),
+  // Folder for uploaded files (src/shared/server/storage.ts). Required in production, on a permanent disk.
+  STORAGE_DIR: z.preprocess(blankIsUnset, z.string().optional()),
   APP_URL: z.preprocess(blankIsUnset, z.url().optional()),
   // Required by the database layer (src/shared/server/db.ts), checked there on first use.
   DATABASE_URL: z.preprocess(blankIsUnset, z.url({ protocol: /^postgres(ql)?$/ }).optional()),
@@ -38,6 +40,9 @@ const schema = baseSchema.superRefine((env, ctx) => {
     }
     if (!env.AUTH_URL) {
       ctx.addIssue({ code: "custom", path: ["AUTH_URL"], message: "is required when NODE_ENV=production" });
+    }
+    if (!env.STORAGE_DIR) {
+      ctx.addIssue({ code: "custom", path: ["STORAGE_DIR"], message: "is required when NODE_ENV=production" });
     }
     if (env.ENABLE_DEMO_LOGIN) {
       ctx.addIssue({ code: "custom", path: ["ENABLE_DEMO_LOGIN"], message: "must not be set when NODE_ENV=production" });

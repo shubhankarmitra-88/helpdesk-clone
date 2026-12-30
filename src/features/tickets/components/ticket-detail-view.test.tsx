@@ -29,6 +29,8 @@ const detail = (over: Partial<TicketDetail["ticket"]> = {}, rest: Partial<Ticket
   canClose: false,
   assignees: [],
   comments: [],
+  attachments: [],
+  canAttach: false,
   canComment: false,
   canCommentInternal: false,
   ...rest,

@@ -35,5 +35,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
 export const config = {
   // Skip static files and images; the decision function handles the rest.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Also skipped: the file upload path. Next.js keeps only the first 10 MB of a body that goes through the proxy, and
+  // the route checks the user itself (handleAuthed). e2e/attachments.spec.ts fails if this is changed.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/tickets/[^/]+/attachments$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

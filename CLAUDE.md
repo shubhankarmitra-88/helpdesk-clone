@@ -27,6 +27,8 @@ Prompt that triggers this: "Fix this and shift left. What could have caught this
 Add that, and show me that it fails without your fix."
 
 Checks that already exist (do not duplicate; extend them):
+- `e2e/attachments.spec.ts`: a 12 MB upload arrives complete. A route that takes a body over 10 MB must be left out of
+  the `proxy.ts` matcher and check the user itself.
 - `src/architecture.test.ts`: code is grouped by feature (`docs/engineering/STRUCTURE.md`).
 - `src/shared/auth/guards.test.ts` (scanner: `guard-scan.ts`): every page calls `requireUser()` / `getCurrentUser()`; every non-public API
   route exports each method through `handleAuthed()`; every server action file checks the user. New API routes use `handleAuthed`.

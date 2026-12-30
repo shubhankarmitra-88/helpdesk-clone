@@ -3,17 +3,23 @@ import { EnvError, parseEnv } from "@/shared/server/env";
 
 describe("parseEnv", () => {
   it("applies defaults when nothing is set", () => {
-    expect(parseEnv({})).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined, DATABASE_URL: undefined, AUTH_SECRET: undefined, AUTH_URL: undefined, AUTH_GOOGLE_ID: undefined, AUTH_GOOGLE_SECRET: undefined, ALLOWED_EMAIL_DOMAIN: "digit88.com", ENABLE_DEMO_LOGIN: undefined });
+    expect(parseEnv({})).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined, DATABASE_URL: undefined, AUTH_SECRET: undefined, AUTH_URL: undefined, AUTH_GOOGLE_ID: undefined, AUTH_GOOGLE_SECRET: undefined, ALLOWED_EMAIL_DOMAIN: "digit88.com", ENABLE_DEMO_LOGIN: undefined, STORAGE_DIR: undefined });
+  });
+
+  it("needs a folder for files in production", () => {
+    const ok = { NODE_ENV: "production", AUTH_SECRET: "s".repeat(32), AUTH_URL: "https://x.example.com" };
+    expect(() => parseEnv(ok)).toThrow(/STORAGE_DIR/);
+    expect(parseEnv({ ...ok, STORAGE_DIR: "/var/lib/helpdesk" }).STORAGE_DIR).toBe("/var/lib/helpdesk");
   });
 
   it("accepts valid values", () => {
-    const env = parseEnv({ NODE_ENV: "production", LOG_LEVEL: "debug", APP_URL: "https://helpdesk.example.com", AUTH_SECRET: "s".repeat(32), AUTH_URL: "https://helpdesk.example.com" });
-    expect(env).toEqual({ NODE_ENV: "production", LOG_LEVEL: "debug", APP_URL: "https://helpdesk.example.com", DATABASE_URL: undefined, AUTH_SECRET: "s".repeat(32), AUTH_URL: "https://helpdesk.example.com", AUTH_GOOGLE_ID: undefined, AUTH_GOOGLE_SECRET: undefined, ALLOWED_EMAIL_DOMAIN: "digit88.com", ENABLE_DEMO_LOGIN: undefined });
+    const env = parseEnv({ NODE_ENV: "production", LOG_LEVEL: "debug", APP_URL: "https://helpdesk.example.com", AUTH_SECRET: "s".repeat(32), AUTH_URL: "https://helpdesk.example.com", STORAGE_DIR: "/data" });
+    expect(env).toEqual({ NODE_ENV: "production", LOG_LEVEL: "debug", APP_URL: "https://helpdesk.example.com", DATABASE_URL: undefined, AUTH_SECRET: "s".repeat(32), AUTH_URL: "https://helpdesk.example.com", AUTH_GOOGLE_ID: undefined, AUTH_GOOGLE_SECRET: undefined, ALLOWED_EMAIL_DOMAIN: "digit88.com", ENABLE_DEMO_LOGIN: undefined, STORAGE_DIR: "/data" });
   });
 
   it("treats empty strings as unset", () => {
     const env = parseEnv({ NODE_ENV: "", LOG_LEVEL: "", APP_URL: "" });
-    expect(env).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined, DATABASE_URL: undefined, AUTH_SECRET: undefined, AUTH_URL: undefined, AUTH_GOOGLE_ID: undefined, AUTH_GOOGLE_SECRET: undefined, ALLOWED_EMAIL_DOMAIN: "digit88.com", ENABLE_DEMO_LOGIN: undefined });
+    expect(env).toEqual({ NODE_ENV: "development", LOG_LEVEL: "info", APP_URL: undefined, DATABASE_URL: undefined, AUTH_SECRET: undefined, AUTH_URL: undefined, AUTH_GOOGLE_ID: undefined, AUTH_GOOGLE_SECRET: undefined, ALLOWED_EMAIL_DOMAIN: "digit88.com", ENABLE_DEMO_LOGIN: undefined, STORAGE_DIR: undefined });
   });
 
   it("accepts a postgres URL and rejects other schemes", () => {
@@ -59,7 +65,7 @@ describe("parseEnv", () => {
 describe("auth settings", () => {
   const secret = "s".repeat(32);
 
-  const prod = { NODE_ENV: "production", AUTH_SECRET: secret, AUTH_URL: "https://helpdesk.example.com" };
+  const prod = { NODE_ENV: "production", AUTH_SECRET: secret, AUTH_URL: "https://helpdesk.example.com", STORAGE_DIR: "/data" };
 
   it("requires AUTH_SECRET in production, and names it in the error", () => {
     expect(() => parseEnv({ ...prod, AUTH_SECRET: undefined })).toThrow(/AUTH_SECRET: is required when NODE_ENV=production/);

@@ -39,6 +39,7 @@ async function startServer(extraEnv) {
     AUTH_GOOGLE_SECRET: "",
     AUTH_SECRET: secret,
     AUTH_URL: BASE,
+    STORAGE_DIR: ".data/smoke-uploads",
     ...extraEnv,
   };
   const child = spawn(process.execPath, [nextBin, "start", "-p", String(PORT)], { env, stdio: ["ignore", "pipe", "pipe"] });
