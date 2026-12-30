@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "@/server/errors";
+import { AppError } from "@/shared/server/errors";
 
 const getCurrentUser = vi.fn();
-vi.mock("@/server/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
-vi.mock("@/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
-vi.mock("@/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
+vi.mock("@/shared/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
+vi.mock("@/shared/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
+vi.mock("@/shared/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
 const getTicket = vi.fn();
-vi.mock("@/server/tickets/service", () => ({ getTicket: (...a: unknown[]) => getTicket(...a) }));
+vi.mock("@/features/tickets/server/service", () => ({ getTicket: (...a: unknown[]) => getTicket(...a) }));
 
 const { GET } = await import("@/app/api/tickets/[code]/route");
 const requester = { id: "u-1", email: "a@x.test", name: "A", roles: ["REQUESTER"], groupId: null };

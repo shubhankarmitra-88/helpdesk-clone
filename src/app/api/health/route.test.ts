@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const queryRaw = vi.fn();
-vi.mock("@/server/db", () => ({ getDb: () => ({ $queryRaw: queryRaw }) }));
+vi.mock("@/shared/server/db", () => ({ getDb: () => ({ $queryRaw: queryRaw }) }));
 const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-vi.mock("@/server/log", () => ({ getLogger: () => ({ child: () => log }) }));
+vi.mock("@/shared/server/log", () => ({ getLogger: () => ({ child: () => log }) }));
 
 const { GET } = await import("@/app/api/health/route");
 const call = () => GET(new Request("http://localhost/api/health"), undefined);

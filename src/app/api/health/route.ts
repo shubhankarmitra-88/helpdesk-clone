@@ -1,6 +1,6 @@
-import { getDb } from "@/server/db";
-import { handle, json } from "@/server/http";
-import { getLogger } from "@/server/log";
+import { getDb } from "@/shared/server/db";
+import { handle, json } from "@/shared/server/http";
+import { getLogger } from "@/shared/server/log";
 
 /**
  * Readiness check for deploys: 200 when the app can reach its database, 503 otherwise.

@@ -1,7 +1,7 @@
-import { listCatalog } from "@/server/catalog/service";
-import { handleAuthed } from "@/server/auth/route";
-import { getDb } from "@/server/db";
-import { json } from "@/server/http";
+import { listCatalog } from "@/features/catalog/server/service";
+import { handleAuthed } from "@/shared/auth/route";
+import { getDb } from "@/shared/server/db";
+import { json } from "@/shared/server/http";
 
 /**
  * The request types for the "new request" form: categories, sub-categories, extra fields, approval flag.

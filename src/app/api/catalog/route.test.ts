@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
-vi.mock("@/server/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
-vi.mock("@/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
+vi.mock("@/shared/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
+vi.mock("@/shared/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
 const listCatalog = vi.fn();
-vi.mock("@/server/catalog/service", () => ({ listCatalog: (...a: unknown[]) => listCatalog(...a) }));
-vi.mock("@/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
+vi.mock("@/features/catalog/server/service", () => ({ listCatalog: (...a: unknown[]) => listCatalog(...a) }));
+vi.mock("@/shared/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
 
 const { GET } = await import("@/app/api/catalog/route");
 const call = () => GET(new Request("http://localhost/api/catalog"), undefined);

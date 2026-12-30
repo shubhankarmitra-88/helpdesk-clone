@@ -1,8 +1,8 @@
-import { handleAuthed } from "@/server/auth/route";
-import { readOptionalJsonObject } from "@/server/body";
-import { getDb } from "@/server/db";
-import { json } from "@/server/http";
-import { withdrawTicket } from "@/server/tickets/edit";
+import { handleAuthed } from "@/shared/auth/route";
+import { readOptionalJsonObject } from "@/shared/server/body";
+import { getDb } from "@/shared/server/db";
+import { json } from "@/shared/server/http";
+import { withdrawTicket } from "@/features/tickets/server/edit";
 
 /** The requester takes the request back. Body (optional): { expectedVersion? }. */
 export const POST = handleAuthed<RouteContext<"/api/tickets/[code]/withdraw">>(async ({ request, user, context }) => {

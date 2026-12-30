@@ -2,9 +2,9 @@
 
 import { notFound } from "next/navigation";
 import { signIn } from "@/auth";
-import { isDemoLoginEnabled } from "@/server/auth/config";
-import { safeRedirectPath } from "@/server/auth/redirect";
-import { getEnv } from "@/server/env";
+import { isDemoLoginEnabled } from "@/shared/auth/config";
+import { safeRedirectPath } from "@/shared/auth/redirect";
+import { getEnv } from "@/shared/server/env";
 
 export async function googleSignIn(formData: FormData) {
   await signIn("google", { redirectTo: safeRedirectPath(formData.get("callbackUrl")) });

@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { TicketDetailView } from "@/components/tickets/ticket-detail-view";
-import { requireUser } from "@/server/auth/current-user";
-import { getDb } from "@/server/db";
-import { AppError } from "@/server/errors";
-import { loadTicketDetail } from "@/server/tickets/detail";
+import { TicketDetailView } from "@/features/tickets/components/ticket-detail-view";
+import { requireUser } from "@/shared/auth/current-user";
+import { getDb } from "@/shared/server/db";
+import { AppError } from "@/shared/server/errors";
+import { loadTicketDetail } from "@/features/tickets/server/detail";
 
 export default function TicketPage(props: PageProps<"/tickets/[code]">) {
   return (

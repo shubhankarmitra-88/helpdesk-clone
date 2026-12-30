@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
-vi.mock("@/server/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
-vi.mock("@/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
-vi.mock("@/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
+vi.mock("@/shared/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
+vi.mock("@/shared/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
+vi.mock("@/shared/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
 const service = { listComments: vi.fn(), addComment: vi.fn(), editComment: vi.fn(), deleteComment: vi.fn() };
-vi.mock("@/server/comments/service", () => ({
+vi.mock("@/features/comments/server/service", () => ({
   listComments: (...a: unknown[]) => service.listComments(...a),
   addComment: (...a: unknown[]) => service.addComment(...a),
   editComment: (...a: unknown[]) => service.editComment(...a),

@@ -1,8 +1,8 @@
-import { handleAuthed } from "@/server/auth/route";
-import { readOptionalJsonObject } from "@/server/body";
-import { getDb } from "@/server/db";
-import { json } from "@/server/http";
-import { assignTicket } from "@/server/queue/actions";
+import { handleAuthed } from "@/shared/auth/route";
+import { readOptionalJsonObject } from "@/shared/server/body";
+import { getDb } from "@/shared/server/db";
+import { json } from "@/shared/server/http";
+import { assignTicket } from "@/features/queue/server/actions";
 
 /** Pick up (empty body) or, for a lead, give to a person ({ assigneeId }). */
 export const POST = handleAuthed<RouteContext<"/api/tickets/[code]/assign">>(async ({ request, user, context }) => {

@@ -1,7 +1,7 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { auth } from "@/auth";
-import { decideAccess } from "@/server/auth/access";
-import { REQUEST_ID_HEADER, resolveRequestId } from "@/server/request-id";
+import { decideAccess } from "@/shared/auth/access";
+import { REQUEST_ID_HEADER, resolveRequestId } from "@/shared/server/request-id";
 
 // Optimistic check only (see Next.js docs: proxy is not a full authorization layer).
 // Pages and API routes verify the user again with getCurrentUser().
@@ -13,7 +13,7 @@ const handler = auth((request) => {
   const decision = decideAccess({ pathname, signedIn: Boolean(request.auth?.user) });
 
   if (decision.action === "unauthorized") {
-    // Same shape as every other API error (see src/server/errors.ts), with a request id.
+    // Same shape as every other API error (see src/shared/server/errors.ts), with a request id.
     const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER));
     return NextResponse.json(
       { error: { code: "UNAUTHENTICATED", message: "Sign in required.", requestId } },

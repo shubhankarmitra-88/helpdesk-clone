@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { InboxView } from "@/components/approvals/inbox-view";
-import { listApprovals } from "@/server/approvals/service";
-import { requireUser } from "@/server/auth/current-user";
-import { can } from "@/server/auth/policy";
-import { getDb } from "@/server/db";
-import { AppError } from "@/server/errors";
-import { parseInboxQuery } from "@/server/tickets/query";
+import { InboxView } from "@/features/approvals/components/inbox-view";
+import { listApprovals } from "@/features/approvals/server/service";
+import { requireUser } from "@/shared/auth/current-user";
+import { can } from "@/shared/auth/policy";
+import { getDb } from "@/shared/server/db";
+import { AppError } from "@/shared/server/errors";
+import { parseInboxQuery } from "@/features/tickets/server/query";
 
 export default function ApprovalsPage(props: PageProps<"/approvals">) {
   return (

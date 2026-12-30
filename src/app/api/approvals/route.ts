@@ -1,8 +1,8 @@
-import { handleAuthed } from "@/server/auth/route";
-import { listApprovals } from "@/server/approvals/service";
-import { getDb } from "@/server/db";
-import { json } from "@/server/http";
-import { parseInboxQuery } from "@/server/tickets/query";
+import { handleAuthed } from "@/shared/auth/route";
+import { listApprovals } from "@/features/approvals/server/service";
+import { getDb } from "@/shared/server/db";
+import { json } from "@/shared/server/http";
+import { parseInboxQuery } from "@/features/tickets/server/query";
 
 /**
  * The approver's inbox: requests that wait for my approval, the one waiting longest first.
