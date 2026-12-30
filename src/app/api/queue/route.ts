@@ -1,8 +1,8 @@
-import { handleAuthed } from "@/server/auth/route";
-import { getDb } from "@/server/db";
-import { json } from "@/server/http";
-import { listQueue } from "@/server/queue/service";
-import { parseInboxQuery } from "@/server/tickets/query";
+import { handleAuthed } from "@/shared/auth/route";
+import { getDb } from "@/shared/server/db";
+import { json } from "@/shared/server/http";
+import { listQueue } from "@/features/queue/server/service";
+import { parseInboxQuery } from "@/features/tickets/server/query";
 
 /** The open requests of my group, oldest first. Query: category, priority, limit, cursor. */
 export const GET = handleAuthed(

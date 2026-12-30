@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
-vi.mock("@/server/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
-vi.mock("@/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
-vi.mock("@/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
+vi.mock("@/shared/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
+vi.mock("@/shared/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
+vi.mock("@/shared/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
 const listQueue = vi.fn();
 const assignTicket = vi.fn();
 const changeStatus = vi.fn();
-vi.mock("@/server/queue/service", () => ({ listQueue: (...a: unknown[]) => listQueue(...a) }));
-vi.mock("@/server/queue/actions", () => ({ assignTicket: (...a: unknown[]) => assignTicket(...a), changeStatus: (...a: unknown[]) => changeStatus(...a) }));
+vi.mock("@/features/queue/server/service", () => ({ listQueue: (...a: unknown[]) => listQueue(...a) }));
+vi.mock("@/features/queue/server/actions", () => ({ assignTicket: (...a: unknown[]) => assignTicket(...a), changeStatus: (...a: unknown[]) => changeStatus(...a) }));
 
 const queue = await import("@/app/api/queue/route");
 const assign = await import("@/app/api/tickets/[code]/assign/route");

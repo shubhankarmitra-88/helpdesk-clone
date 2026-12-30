@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { HomeView } from "@/components/tickets/home-view";
-import { readCreatedCode } from "@/lib/new-request";
-import { can } from "@/server/auth/policy";
-import { requireUser } from "@/server/auth/current-user";
-import { getDb } from "@/server/db";
-import { loadHome } from "@/server/tickets/home";
+import { HomeView } from "@/features/tickets/components/home-view";
+import { readCreatedCode } from "@/features/tickets/lib/new-request";
+import { can } from "@/shared/auth/policy";
+import { requireUser } from "@/shared/auth/current-user";
+import { getDb } from "@/shared/server/db";
+import { loadHome } from "@/features/tickets/server/home";
 
 export default function Home(props: PageProps<"/">) {
   // The page waits for the session and the address inside its own boundary, so navigation shows the skeleton at once

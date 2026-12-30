@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { requireUser } from "@/server/auth/current-user";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { requireUser } from "@/shared/auth/current-user";
 
 const swatches = [
   ["background", "bg-background"], ["card", "bg-card"], ["primary", "bg-primary"], ["orange-deep", "bg-orange-deep"],

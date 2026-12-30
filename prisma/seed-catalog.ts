@@ -1,7 +1,7 @@
 // Run with: npm run db:seed:catalog   (add --overwrite to reset existing rows to the defaults)
 // Safe for production: it creates no users and, by default, only adds what is missing.
-import { seedCatalog } from "@/server/catalog/seed";
-import { createDb } from "@/server/db";
+import { seedCatalog } from "@/features/catalog/server/seed";
+import { createDb } from "@/shared/server/db";
 
 for (const file of [".env.local", ".env"]) {
   try {

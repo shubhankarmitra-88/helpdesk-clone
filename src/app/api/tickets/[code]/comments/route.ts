@@ -1,8 +1,8 @@
-import { handleAuthed } from "@/server/auth/route";
-import { readJsonObject } from "@/server/body";
-import { addComment, listComments } from "@/server/comments/service";
-import { getDb } from "@/server/db";
-import { json } from "@/server/http";
+import { handleAuthed } from "@/shared/auth/route";
+import { readJsonObject } from "@/shared/server/body";
+import { addComment, listComments } from "@/features/comments/server/service";
+import { getDb } from "@/shared/server/db";
+import { json } from "@/shared/server/http";
 
 const NO_STORE = { "cache-control": "no-store" };
 

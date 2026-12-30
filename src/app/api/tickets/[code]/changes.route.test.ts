@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
-vi.mock("@/server/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
-vi.mock("@/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
-vi.mock("@/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
+vi.mock("@/shared/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
+vi.mock("@/shared/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
+vi.mock("@/shared/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
 const editTicket = vi.fn();
 const withdrawTicket = vi.fn();
-vi.mock("@/server/tickets/edit", () => ({ editTicket: (...a: unknown[]) => editTicket(...a), withdrawTicket: (...a: unknown[]) => withdrawTicket(...a) }));
+vi.mock("@/features/tickets/server/edit", () => ({ editTicket: (...a: unknown[]) => editTicket(...a), withdrawTicket: (...a: unknown[]) => withdrawTicket(...a) }));
 
 const { PATCH } = await import("@/app/api/tickets/[code]/route");
 const withdraw = await import("@/app/api/tickets/[code]/withdraw/route");

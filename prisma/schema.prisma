@@ -59,7 +59,7 @@ model Group {
 }
 
 /// A kind of request (Hardware, Software, ...). The form is data: extra fields live in `fieldSchema`
-/// (a JSON list of field definitions, validated by src/server/catalog/field-schema.ts).
+/// (a JSON list of field definitions, validated by src/features/catalog/server/field-schema.ts).
 /// Rows are switched off with `active`, never deleted, because tickets will point to them.
 model Category {
   id            String   @id @default(uuid())
@@ -103,7 +103,7 @@ model SubCategory {
   @@index([categoryId, active, position])
 }
 
-/// Same ten values as src/server/workflow/status.ts (a test compares them).
+/// Same ten values as src/features/tickets/server/workflow/status.ts (a test compares them).
 enum TicketStatus {
   WAITING_FOR_APPROVAL
   NEEDS_CHANGES
@@ -124,7 +124,7 @@ enum Priority {
   CRITICAL
 }
 
-/// Same values as src/server/workflow/audit.ts (a test compares them).
+/// Same values as src/features/tickets/server/workflow/audit.ts (a test compares them).
 enum AuditEventType {
   CREATED
   EDITED

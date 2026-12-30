@@ -1,9 +1,9 @@
-import { handleAuthed } from "@/server/auth/route";
-import { readJsonObject } from "@/server/body";
-import { getDb } from "@/server/db";
-import { json } from "@/server/http";
-import { parseListQuery } from "@/server/tickets/query";
-import { createTicket, listTickets } from "@/server/tickets/service";
+import { handleAuthed } from "@/shared/auth/route";
+import { readJsonObject } from "@/shared/server/body";
+import { getDb } from "@/shared/server/db";
+import { json } from "@/shared/server/http";
+import { parseListQuery } from "@/features/tickets/server/query";
+import { createTicket, listTickets } from "@/features/tickets/server/service";
 
 const NO_STORE = { "cache-control": "no-store" };
 

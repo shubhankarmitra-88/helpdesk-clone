@@ -27,10 +27,11 @@ Prompt that triggers this: "Fix this and shift left. What could have caught this
 Add that, and show me that it fails without your fix."
 
 Checks that already exist (do not duplicate; extend them):
-- `src/server/auth/guards.test.ts` (scanner: `guard-scan.ts`): every page calls `requireUser()` / `getCurrentUser()`; every non-public API
+- `src/architecture.test.ts`: code is grouped by feature (`docs/engineering/STRUCTURE.md`).
+- `src/shared/auth/guards.test.ts` (scanner: `guard-scan.ts`): every page calls `requireUser()` / `getCurrentUser()`; every non-public API
   route exports each method through `handleAuthed()`; every server action file checks the user. New API routes use `handleAuthed`.
 - Mutation checks on new tests: break the code on purpose, confirm a test fails.
-- CI (`.github/workflows/ci.yml`): lockfile check, lint, typecheck, db migrate, tests, build, smoke.
+- CI (`.github/workflows/ci.yml`): lockfile check, lint, typecheck, db migrate, tests, build, shell check, smoke, e2e.
 - `scripts/smoke.mjs` (`npm run smoke`): starts the BUILT app and sends real requests. Catches bugs that
   only show at runtime (for example a proxy that builds fine and then returns 500 everywhere).
 - `e2e/` (`npm run e2e`, Playwright, after build): the main flow through every role in a real Chrome against the built app.
@@ -42,9 +43,9 @@ Checks that already exist (do not duplicate; extend them):
   `getCurrentUser`: it must stay fresh so a deactivated user loses access at once.
 - `src/lint-rules.test.ts`: every lint rule must be active together (a new rule can silently switch another off). Add a case there when you add a rule. Never write `obj[name] ??= ...`; use a Map or `FieldErrorCollector`.
 - `eslint.config.mjs`: test hooks must have a block body (a returned function is run as cleanup). Role checks
-  (`user.roles.includes(...)`) are banned outside `src/server/auth/policy.ts`: use `can()` / `assertCan()`.
-  A raw `contains` / `startsWith` / `endsWith` is banned (Prisma does not escape `%` and `_`): use `ilike()` from `src/server/tickets/like.ts`.
-- `src/server/workflow/guards.test.ts`: a ticket is updated or deleted only through `applyTransition()` (`apply.ts`). Do not call `db.ticket.update*` elsewhere.
-- `src/server/auth/policy.test.ts`: hand-written permission matrix. Adding an action or status without a matrix row fails.
+  (`user.roles.includes(...)`) are banned outside `src/shared/auth/policy.ts`: use `can()` / `assertCan()`.
+  A raw `contains` / `startsWith` / `endsWith` is banned (Prisma does not escape `%` and `_`): use `ilike()` from `src/features/tickets/server/like.ts`.
+- `src/features/tickets/server/workflow/guards.test.ts`: a ticket is updated or deleted only through `applyTransition()` (`apply.ts`). Do not call `db.ticket.update*` elsewhere.
+- `src/shared/auth/policy.test.ts`: hand-written permission matrix. Adding an action or status without a matrix row fails.
 - `npm run check:lock`: lockfile must pass the newest npm. Never run `npm install` with npm 11 to change deps;
   use `npx npm@latest install ...`.

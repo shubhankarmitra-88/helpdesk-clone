@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import { NewRequestForm } from "@/components/tickets/new-request-form";
-import { requireUser } from "@/server/auth/current-user";
-import { can } from "@/server/auth/policy";
-import { listCatalog } from "@/server/catalog/service";
-import { getDb } from "@/server/db";
+import { NewRequestForm } from "@/features/tickets/components/new-request-form";
+import { requireUser } from "@/shared/auth/current-user";
+import { can } from "@/shared/auth/policy";
+import { listCatalog } from "@/features/catalog/server/service";
+import { getDb } from "@/shared/server/db";
 
 export default function NewRequestPage() {
   return (

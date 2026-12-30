@@ -1,9 +1,9 @@
-import { handleAuthed } from "@/server/auth/route";
-import { readJsonObject } from "@/server/body";
-import { getDb } from "@/server/db";
-import { json } from "@/server/http";
-import { editTicket } from "@/server/tickets/edit";
-import { getTicket } from "@/server/tickets/service";
+import { handleAuthed } from "@/shared/auth/route";
+import { readJsonObject } from "@/shared/server/body";
+import { getDb } from "@/shared/server/db";
+import { json } from "@/shared/server/http";
+import { editTicket } from "@/features/tickets/server/edit";
+import { getTicket } from "@/features/tickets/server/service";
 
 /**
  * One ticket, by its code (TN-000001). Anyone who may see it: the requester, the approver, the group's staff after

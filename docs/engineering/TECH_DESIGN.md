@@ -6,7 +6,7 @@ Date: 2026-12-24 · Scope: `docs/product/PRD.md` Phase 1 (+ Nudge §12.6). Statu
 - **One Next.js app** (App Router, TypeScript). UI + route handlers + server actions.
 - **Postgres** (Prisma). **S3-compatible** storage for files. **Claude API** for AI.
 - **Background worker** (same codebase, separate process or cron endpoint) for SLA, nudge windows, emails, virus scan.
-- **Modules** (folders in `src/server/`): `auth`, `tickets`, `workflow`, `approvals`, `comments`, `attachments`, `nudges`, `notifications`, `assistant`, `admin`, `audit`.
+- **Modules** (folders in `src/features/`, see `STRUCTURE.md`; `auth` is in `src/shared/`): `auth`, `tickets`, `workflow`, `approvals`, `comments`, `attachments`, `nudges`, `notifications`, `assistant`, `admin`, `audit`.
 
 **Tradeoff:** modular monolith vs microservices. Monolith is faster to build and deploy. Cost: one failure domain. Accept for an internal tool; keep module boundaries clean so a split is possible later.
 
@@ -51,7 +51,7 @@ All routes are new (greenfield). REST-style route handlers under `/api`, JSON, Z
 ## 2. Service changes
 | Service | Responsibility | Key decision |
 |---|---|---|
-| `workflow` | State machine: allowed transitions, who may do them, side effects | `planTransition()` decides (pure, no database); `applyTransition()` runs the plan in one transaction: ticket update with a version check, then the history lines. No status is set anywhere else (`src/server/workflow/guards.test.ts` fails otherwise). |
+| `workflow` | State machine: allowed transitions, who may do them, side effects | `planTransition()` decides (pure, no database); `applyTransition()` runs the plan in one transaction: ticket update with a version check, then the history lines. No status is set anywhere else (`src/features/tickets/server/workflow/guards.test.ts` fails otherwise). |
 | `tickets` | Create/edit/list; validate extra fields against admin-defined schema | Field schema is data (JSON schema), so new categories need no deploy. |
 | `routing` | Category → approval rule + resolver group | Rules read from DB, cached 60 s. |
 | `approvals` | Approver lookup (manager), delegate, decision | Approver is **snapshotted** on the ticket at creation. |
@@ -97,7 +97,7 @@ ChatSession(id, user_id) / ChatMessage(id, session_id, role, content, tool_calls
 - **Rules the database enforces itself:** code format, title 1 to 200 and description 1 to 9900 characters (not only spaces), `version >= 1`, every link RESTRICT (nothing is hard-deleted), and the audit log is immutable (a row trigger raises on UPDATE and DELETE). TRUNCATE is not blocked, so tests can start clean (`resetDb`). A database owner can still drop the trigger: it guards against bugs and accidents, not a malicious DBA.
 - `Ticket.version` = optimistic lock. Concurrent edit or approve returns 409.
 - `Ticket.step_entered_at` drives wait-time display and nudge eligibility.
-- `extra` is JSONB validated by `Category.field_schema` through `validateExtra()` (`src/server/catalog/validate.ts`). It rejects unknown keys, control characters (Postgres cannot store NUL) and type mismatches, never coerces, and reports all problems at once under `extra.<key>`. Tradeoff: flexible, but no SQL-level constraints. Accept; validate in service.
+- `extra` is JSONB validated by `Category.field_schema` through `validateExtra()` (`src/features/catalog/server/validate.ts`). It rejects unknown keys, control characters (Postgres cannot store NUL) and type mismatches, never coerces, and reports all problems at once under `extra.<key>`. Tradeoff: flexible, but no SQL-level constraints. Accept; validate in service.
 - Soft delete only (`deleted_at`). No hard delete of tickets, comments or audit.
 - Indexes: `(requester_id, created_at)`, `(group_id, status)`, `(approver_id, status)`, `(assignee_id, status)`, GIN on `to_tsvector(title||description)` for search.
 - **Migration:** all new tables. Seed: groups, 7 categories with sub-categories and field schemas from PRD §3.6, step policies, demo users.
@@ -124,7 +124,7 @@ Roles: `requester` (everyone), `approver` (anyone who is a manager), `resolver` 
 | Admin endpoints | admin only |
 | Assistant tools | act only as the signed-in user; `add_comment` needs explicit confirm; never returns internal comments to a requester |
 
-**Decisions made when building `server/auth/policy.ts` (B3):** these go beyond the table above.
+**Decisions made when building `src/shared/auth/policy.ts` (B3):** these go beyond the table above.
 - **Approver (built in C5):** the requester's manager if that person is active and holds APPROVER or LEAD; otherwise the lead of the category's resolver group (the CREATED history line records `approverSource`: `manager` or `group_lead`); otherwise the request is refused with 409 `NO_APPROVER`. Nobody approves their own request. The policy accepts a LEAD as a chosen approver. The weak point: the same lead can approve and then work the ticket.
 - **Decisions (built in D1):** the chosen approver, or a person who acts for them, can approve, reject or request changes. A decision is one `applyTransition()` call, so it is one transaction and one winner when two people act at once. The inbox shows the requests of the approvers who handed their approvals to the user, plus the user's own. The delegate list (`actingForApproverIds`) is not filled by any code yet; it comes with the availability step.
 - Staff of a group see a ticket only after it is routed to the group (`routed`). A request that still waits for the manager's approval can be sensitive.
@@ -137,7 +137,7 @@ Roles: `requester` (everyone), `approver` (anyone who is a manager), `resolver` 
 - The policy decides WHO. Whether a status change is valid (for example Pending Assignment to Done) belongs to the state machine (C4).
 
 **Enforcement:**
-- One `can(user, action, ticket)` function (and `assertCan`, which throws 404 or 403) in `server/auth/policy.ts`. Every route and assistant tool calls it. An ESLint rule bans role checks everywhere else. A hand-written permission matrix test (every status x every action x 15 kinds of user) guards the rules.
+- One `can(user, action, ticket)` function (and `assertCan`, which throws 404 or 403) in `src/shared/auth/policy.ts`. Every route and assistant tool calls it. An ESLint rule bans role checks everywhere else. A hand-written permission matrix test (every status x every action x 15 kinds of user) guards the rules.
 - Return **404** (not 403) for tickets the user cannot see (no existence leak).
 - Email-button actions (approve/reject) use signed, single-use, 72 h tokens bound to approver + ticket + action, and require sign-in to complete a reject.
 

@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
-import { isDemoLoginEnabled } from "@/server/auth/config";
-import { safeRedirectPath } from "@/server/auth/redirect";
-import { getEnv } from "@/server/env";
-import { DEMO_USERS } from "@/server/seed/demo-data";
+import { Button } from "@/shared/ui/button";
+import { isDemoLoginEnabled } from "@/shared/auth/config";
+import { safeRedirectPath } from "@/shared/auth/redirect";
+import { getEnv } from "@/shared/server/env";
+import { DEMO_USERS } from "@/shared/seed/demo-data";
 import { demoSignIn, googleSignIn } from "./actions";
 
 export const metadata = { title: "Sign in — Helpdesk" };

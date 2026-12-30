@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
-vi.mock("@/server/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
-vi.mock("@/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
-vi.mock("@/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
+vi.mock("@/shared/auth/current-user", () => ({ getCurrentUser: (...a: unknown[]) => getCurrentUser(...a) }));
+vi.mock("@/shared/server/log", () => ({ getLogger: () => ({ child: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }) }));
+vi.mock("@/shared/server/db", () => ({ getDb: () => ({ marker: "db" }) }));
 const listApprovals = vi.fn();
-vi.mock("@/server/approvals/service", () => ({ listApprovals: (...a: unknown[]) => listApprovals(...a) }));
+vi.mock("@/features/approvals/server/service", () => ({ listApprovals: (...a: unknown[]) => listApprovals(...a) }));
 
 const routes = await import("@/app/api/approvals/route");
 const approver = { id: "u-2", email: "m@x.test", name: "M", roles: ["APPROVER", "REQUESTER"], groupId: null };

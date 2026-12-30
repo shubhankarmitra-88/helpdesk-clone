@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { QueueView } from "@/components/queue/queue-view";
-import { listQueue } from "@/server/queue/service";
-import { requireUser } from "@/server/auth/current-user";
-import { can } from "@/server/auth/policy";
-import { getDb } from "@/server/db";
-import { AppError } from "@/server/errors";
-import { parseInboxQuery } from "@/server/tickets/query";
+import { QueueView } from "@/features/queue/components/queue-view";
+import { listQueue } from "@/features/queue/server/service";
+import { requireUser } from "@/shared/auth/current-user";
+import { can } from "@/shared/auth/policy";
+import { getDb } from "@/shared/server/db";
+import { AppError } from "@/shared/server/errors";
+import { parseInboxQuery } from "@/features/tickets/server/query";
 
 export default function QueuePage(props: PageProps<"/queue">) {
   return (

@@ -1,7 +1,7 @@
 // Run with: npm run db:seed   (needs the database from `npm run db:up` and migrations applied)
-import { seedCatalog } from "@/server/catalog/seed";
-import { createDb } from "@/server/db";
-import { assertSafeToSeed, seedDemoData } from "@/server/seed/seed";
+import { seedCatalog } from "@/features/catalog/server/seed";
+import { createDb } from "@/shared/server/db";
+import { assertSafeToSeed, seedDemoData } from "@/shared/seed/seed";
 
 for (const file of [".env.local", ".env"]) {
   try {
