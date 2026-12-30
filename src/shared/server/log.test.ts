@@ -22,6 +22,14 @@ describe("createLogger", () => {
     expect(String(line.time)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
+  it("puts the release on every line, when there is one", () => {
+    const out = capture();
+    createLogger("info", out.stream, "v42").info("hello");
+    expect(out.last()).toMatchObject({ release: "v42" });
+    createLogger("info", out.stream).info("hello");
+    expect(out.last()).not.toHaveProperty("release");
+  });
+
   it("respects the level", () => {
     const out = capture();
     const log = createLogger("warn", out.stream);

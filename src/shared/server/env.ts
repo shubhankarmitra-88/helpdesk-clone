@@ -9,6 +9,8 @@ const baseSchema = z.object({
     blankIsUnset,
     z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   ),
+  // Name of the running release (a tag or commit), set by the deployment. It is written on every log line.
+  RELEASE: z.preprocess(blankIsUnset, z.string().max(100).optional()),
   APP_URL: z.preprocess(blankIsUnset, z.url().optional()),
   // Required by the database layer (src/shared/server/db.ts), checked there on first use.
   DATABASE_URL: z.preprocess(blankIsUnset, z.url({ protocol: /^postgres(ql)?$/ }).optional()),

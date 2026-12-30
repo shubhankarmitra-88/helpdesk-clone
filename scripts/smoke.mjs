@@ -59,7 +59,10 @@ async function startServer(extraEnv) {
 async function stop(server) {
   server.child.kill("SIGTERM");
   await Promise.race([server.exited, new Promise((r) => setTimeout(r, 5000))]);
-  if (server.child.exitCode === null) server.child.kill("SIGKILL");
+  // Twelve-factor IX: a process stops when asked. exitCode or signalCode is set once it has ended.
+  const stopped = server.child.exitCode !== null || server.child.signalCode !== null;
+  record("the server stops within 5 s of SIGTERM", stopped, "still running");
+  if (!stopped) server.child.kill("SIGKILL");
 }
 
 const get = (path, init) => fetch(`${BASE}${path}`, { redirect: "manual", signal: AbortSignal.timeout(15000), ...init });

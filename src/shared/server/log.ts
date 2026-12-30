@@ -19,11 +19,11 @@ export const REDACT_PATHS = [
   "req.headers.cookie",
 ];
 
-export function createLogger(level: string, destination?: DestinationStream): Logger {
+export function createLogger(level: string, destination?: DestinationStream, release?: string): Logger {
   return pino(
     {
       level,
-      base: { service: "helpdesk" },
+      base: { service: "helpdesk", ...(release ? { release } : {}) },
       timestamp: pino.stdTimeFunctions.isoTime,
       formatters: { level: (label) => ({ level: label }) },
       redact: { paths: REDACT_PATHS, censor: "[redacted]" },
@@ -36,6 +36,6 @@ let root: Logger | undefined;
 
 /** Lazy, so importing this file never reads the environment. */
 export function getLogger(): Logger {
-  root ??= createLogger(getEnv().LOG_LEVEL);
+  root ??= createLogger(getEnv().LOG_LEVEL, undefined, getEnv().RELEASE);
   return root;
 }

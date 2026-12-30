@@ -27,6 +27,15 @@ const resolves = (spec: string) => ["", ".ts", ".tsx", "/index.ts"].some((end) =
   return existsSync(path) && statSync(path).isFile();
 });
 
+// Twelve-factor XII: one-off tasks (migrate, seed) run in production with the same code and dependencies.
+describe("admin tasks", () => {
+  it("keeps their tools in dependencies, so a production install has them", () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { dependencies: Record<string, string>; scripts: Record<string, string> };
+    expect(Object.keys(pkg.dependencies)).toEqual(expect.arrayContaining(["prisma", "tsx"]));
+    expect(pkg.scripts.release).toBe("prisma migrate deploy && tsx prisma/seed-catalog.ts");
+  });
+});
+
 describe("folder structure", () => {
   it("finds the real files", () => {
     expect(SRC).toEqual(expect.arrayContaining(["src/app/layout.tsx", "src/shared/auth/policy.ts", "src/features/tickets/server/service.ts"]));
