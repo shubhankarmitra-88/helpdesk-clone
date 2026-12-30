@@ -33,6 +33,9 @@ Checks that already exist (do not duplicate; extend them):
 - CI (`.github/workflows/ci.yml`): lockfile check, lint, typecheck, db migrate, tests, build, smoke.
 - `scripts/smoke.mjs` (`npm run smoke`): starts the BUILT app and sends real requests. Catches bugs that
   only show at runtime (for example a proxy that builds fine and then returns 500 everywhere).
+- `e2e/` (`npm run e2e`, Playwright, after build): the main flow through every role in a real Chrome against the built app.
+  It fails on any browser error or 5xx answer. Run it with `TEST_DATABASE_URL`. A test that fails only sometimes has
+  found something: read the server output before you change the test. Before a click, wait with `ready()`.
 - `npm run check:shell` (`scripts/check-shell.mjs`): after build, the static shell of every signed-in page
   must contain the app frame. Catches "one blank Suspense hides the whole app" (the Next.js "Instant" warning).
   Pages read the session inside their own `<Suspense>`; the layout stays static. Do not add `use cache` to
