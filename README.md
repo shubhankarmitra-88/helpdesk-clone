@@ -29,6 +29,7 @@ Code is grouped by feature: `src/features/<name>/`, with common code in `src/sha
 - Ticket page `/tickets/TN-000001`: progress, details and history of one request. Its requester can edit it (until work starts) or withdraw it. Times are India time.
 - Files on a request: add up to 10 files of 25 MB (PDF, images, Office, text, CSV, ZIP; no programs). Everyone on the request can download them. They are stored in `STORAGE_DIR`. No virus scan yet.
 - Notifications: the bell lists what needs you. The same is sent by email through Maileroo (`npm run worker`), except "new in your team queue".
+- Before every push, a Git hook runs lint, type check and all tests (`npm install` turns it on; the database must be up).
 - Comments on a request: everyone on it can read and write them. The resolver team can also write internal notes that the requester never sees. The author can edit or delete a comment for 5 minutes.
 - Approvals `/approvals` (approvers only): the requests that wait for you. Open one to approve it, send it back or reject it. In the demo login, use `maya.manager@helpdesk.test`.
 - Queue `/queue` (resolvers and leads): the open requests of your team. Open one to pick it up, start work or resolve it; a lead can give it to another person. In the demo login, use `ira.it@helpdesk.test` or `ivan.lead@helpdesk.test`.
