@@ -22,7 +22,12 @@ const detail = (over: Partial<TicketDetail["ticket"]> = {}, rest: Partial<Ticket
   canEdit: false,
   canWithdraw: false,
   fieldDefs: [],
-  isApprover: false,
+  backTo: "/",
+  canPickUp: false,
+  canStart: false,
+  canResolve: false,
+  canClose: false,
+  assignees: [],
   ...rest,
 });
 const html = (d = detail()) => renderToStaticMarkup(<TicketDetailView detail={d} />);
@@ -65,11 +70,11 @@ describe("TicketDetailView", () => {
 
 describe("TicketDetailView: for the approver", () => {
   it("shows the three decisions only to a person who can decide", () => {
-    const out = text(detail({ status: "WAITING_FOR_APPROVAL" }, { canDecide: true, isApprover: true }));
+    const out = text(detail({ status: "WAITING_FOR_APPROVAL" }, { canDecide: true, backTo: "/approvals" }));
     for (const label of ["Approve", "Request changes", "Reject"]) expect(out).toContain(`|${label}|`);
     expect(text()).not.toContain("|Approve|");
   });
   it("goes back to the inbox for the approver", () => {
-    expect(html(detail({}, { isApprover: true }))).toMatch(/href="\/approvals"[^>]*>(<svg[^]*?<\/svg>)?\s*Back/);
+    expect(html(detail({}, { backTo: "/approvals" }))).toMatch(/href="\/approvals"[^>]*>(<svg[^]*?<\/svg>)?\s*Back/);
   });
 });

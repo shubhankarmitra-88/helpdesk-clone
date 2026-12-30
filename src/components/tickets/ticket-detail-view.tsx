@@ -5,6 +5,7 @@ import { MetaGrid } from "@/components/tickets/meta-grid";
 import { Stepper } from "@/components/tickets/stepper";
 import { TicketActions } from "@/components/tickets/ticket-actions";
 import { Timeline } from "@/components/tickets/timeline";
+import { WorkActions } from "@/components/tickets/work-actions";
 import { Badge } from "@/components/ui/badge";
 import { PRIORITY_LABEL, PRIORITY_TONE, STATUS_LABEL, STATUS_TONE } from "@/lib/ticket-labels";
 import { stepsFor } from "@/lib/ticket-view";
@@ -14,10 +15,10 @@ const heading = "mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreg
 
 /** The ticket page from its data. Only the decision panel and the actions are interactive. */
 export function TicketDetailView({ detail }: { detail: TicketDetail }) {
-  const { ticket, fields, timeline, approved, canDecide, isApprover, canEdit, canWithdraw, fieldDefs } = detail;
+  const { ticket, fields, timeline, approved, canDecide, backTo, canEdit, canWithdraw, fieldDefs } = detail;
   return (
     <article className="mx-auto max-w-[870px] space-y-5">
-      <Link href={isApprover ? "/approvals" : "/"} className="inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Back</Link>
+      <Link href={backTo} className="inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft size={16} aria-hidden="true" /> Back</Link>
       <header>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded bg-secondary px-2 py-0.5 font-mono text-xs">{ticket.code}</span>
@@ -28,6 +29,7 @@ export function TicketDetailView({ detail }: { detail: TicketDetail }) {
       </header>
       <Stepper steps={stepsFor(ticket, approved)} />
       {canDecide && <DecisionPanel code={ticket.code} version={ticket.version} />}
+      <WorkActions code={ticket.code} version={ticket.version} canPickUp={detail.canPickUp} canStart={detail.canStart} canResolve={detail.canResolve} canClose={detail.canClose} assignees={detail.assignees} />
       <TicketActions ticket={ticket} fields={fieldDefs} canEdit={canEdit} canWithdraw={canWithdraw} />
       <MetaGrid ticket={ticket} />
       <section>

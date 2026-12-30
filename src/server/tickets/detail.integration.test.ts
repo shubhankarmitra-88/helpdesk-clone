@@ -98,11 +98,11 @@ describe.skipIf(!url)("loadTicketDetail (integration)", () => {
   it("lets only the approver decide, and only while the request waits", async () => {
     const t = await raise(u.req);
     const of = async (x: User) => loadTicketDetail(db, actor(x), t.code);
-    expect(await of(u.mgr)).toMatchObject({ canDecide: true, isApprover: true });
-    expect(await of(u.req)).toMatchObject({ canDecide: false, isApprover: false });
+    expect(await of(u.mgr)).toMatchObject({ canDecide: true, backTo: "/approvals" });
+    expect(await of(u.req)).toMatchObject({ canDecide: false, backTo: "/" });
     await decide(db, actor(u.mgr), t.code, "approve", {});
-    expect(await of(u.mgr)).toMatchObject({ canDecide: false, isApprover: true });
-    expect(await of(u.staff)).toMatchObject({ canDecide: false, isApprover: false });
+    expect(await of(u.mgr)).toMatchObject({ canDecide: false, backTo: "/approvals" });
+    expect(await of(u.staff)).toMatchObject({ canDecide: false, backTo: "/queue" });
   });
 
   it("is not found for a person who may not see it, and for a ticket that does not exist", async () => {
