@@ -44,7 +44,11 @@ describe.skipIf(!url)("sendDueEmails (integration)", () => {
   it("sends one email with the number, what happened and a link, and sends it once", async () => {
     const { ticket } = await raise();
     expect(await run()).toEqual({ sent: 1, failed: 0, skipped: 0 });
-    expect(sent).toEqual([{ to: { address: "mgr@x.example.com", name: "Mgr" }, subject: `${ticket.code} waits for your approval`, text: `${ticket.code}: New laptop\nThis request waits for your approval.\n\nOpen it: https://desk.example.com/tickets/${ticket.code}\n` }]);
+    expect(sent).toEqual([{ to: { address: "mgr@x.example.com", name: "Mgr" }, subject: `${ticket.code} waits for your approval`, text: expect.any(String) }]);
+    const link = /https:\/\/desk\.example\.com\/a\/([A-Za-z0-9_-]{43})\n/.exec(sent[0]!.text);
+    expect(sent[0]!.text).toBe(`${ticket.code}: New laptop\nThis request waits for your approval.\n\nApprove (no sign-in, works once, 72 hours):\n${link![0]}Open it, to reject or to ask for changes: https://desk.example.com/tickets/${ticket.code}\n`);
+    expect(sent[0]!.text).not.toContain("SECRET-TEXT");
+    expect(await db.approvalLink.findMany()).toMatchObject([{ approverId: mgr.id, usedAt: null }]);
     expect(await run(ok, later(60))).toEqual({ sent: 0, failed: 0, skipped: 0 });
     expect((await row()).emailSentAt).toEqual(T0);
   });
@@ -90,6 +94,14 @@ describe.skipIf(!url)("sendDueEmails (integration)", () => {
       expect((await row()).emailDueAt, name).toBeNull();
     }
     expect(sent).toEqual([]);
+  });
+
+  it("puts no approval link in other emails", async () => {
+    await raise();
+    await db.notification.updateMany({ data: { type: "COMMENT" } });
+    await run();
+    expect(sent[0]!.text).not.toContain("/a/");
+    expect(await db.approvalLink.count()).toBe(0);
   });
 
   it("queues no email for the team queue", async () => {

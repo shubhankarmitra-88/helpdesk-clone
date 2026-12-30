@@ -28,8 +28,8 @@ for (const file of walk(SRC)) {
 }
 
 // Public on purpose. Keep these lists short. Each entry must exist (checked below).
-const publicPages = new Set(["app/login/page.tsx"]);
-const publicRoutes = new Set(["app/api/health/route.ts", "app/api/auth/[...nextauth]/route.ts"]);
+const publicPages = new Set(["app/login/page.tsx", "app/a/[token]/page.tsx"]);
+const publicRoutes = new Set(["app/api/health/route.ts", "app/api/auth/[...nextauth]/route.ts", "app/api/email-approval/route.ts"]);
 const publicActionFiles = new Set(["app/login/actions.ts", "app/(app)/actions.ts"]);
 
 describe("every page, API route and server action checks the user", () => {

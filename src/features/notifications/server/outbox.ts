@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { createApprovalLink } from "@/features/approvals/server/links";
 import { NOTIFICATION_TEXT } from "@/features/notifications/lib/text";
 import { can } from "@/shared/auth/policy";
 import { getLogger } from "@/shared/server/log";
@@ -26,7 +27,7 @@ export async function sendDueEmails(db: PrismaClient, mailer: Mailer, options: {
     take: 20,
     include: {
       user: { select: { id: true, email: true, name: true, active: true, roles: true, groupId: true } },
-      ticket: { select: { code: true, title: true, requesterId: true, approverId: true, groupId: true, status: true, routedAt: true } },
+      ticket: { select: { id: true, code: true, title: true, requesterId: true, approverId: true, groupId: true, status: true, routedAt: true } },
     },
   });
 
@@ -55,11 +56,17 @@ export async function sendDueEmails(db: PrismaClient, mailer: Mailer, options: {
 
     const what = NOTIFICATION_TEXT[row.type];
     try {
+      const open = new URL(`/tickets/${ticket.code}`, options.appUrl);
+      // Only the person who can approve now gets a link that works without sign-in.
+      const mayApprove = row.type === "APPROVAL_NEEDED" && can(user, "ticket:approve", { ...ticket, routed: ticket.routedAt !== null });
+      const links = mayApprove
+        ? `Approve (no sign-in, works once, 72 hours):\n${new URL(`/a/${await createApprovalLink(db, { ticketId: ticket.id, approverId: user.id }, now)}`, options.appUrl)}\nOpen it, to reject or to ask for changes: ${open}`
+        : `Open it: ${open}`;
       await mailer.send({
         to: { address: user.email, name: user.name },
         subject: `${ticket.code} ${what}`,
-        // The number, the title and a link. Never the description or a comment.
-        text: `${ticket.code}: ${ticket.title}\nThis request ${what}.\n\nOpen it: ${new URL(`/tickets/${ticket.code}`, options.appUrl)}\n`,
+        // The number, the title and links. Never the description or a comment.
+        text: `${ticket.code}: ${ticket.title}\nThis request ${what}.\n\n${links}\n`,
       });
       await finish({ emailSentAt: now, emailError: null });
       result.sent++;

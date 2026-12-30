@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { decideAccess, isPublicPath } from "@/shared/auth/access";
 
 describe("isPublicPath", () => {
-  it.each(["/login", "/api/health", "/api/auth/session", "/api/auth/callback/google", "/_next/static/x.js", "/favicon.ico"])("%s is public", (p) => {
+  it.each(["/login", "/api/health", "/api/auth/session", "/api/auth/callback/google", "/_next/static/x.js", "/favicon.ico", "/a/abc", "/api/email-approval"])("%s is public", (p) => {
     expect(isPublicPath(p)).toBe(true);
   });
 
-  it.each(["/", "/design", "/tickets/new", "/api/tickets", "/api/authx", "/api/auth", "/login/extra", "/api/health/deep", "/_nextish"])(
+  it.each(["/", "/design", "/tickets/new", "/api/tickets", "/api/authx", "/api/auth", "/login/extra", "/api/health/deep", "/_nextish", "/a", "/approvals", "/api/email-approval/x", "/api/approvals"])(
     "%s is protected",
     (p) => {
       expect(isPublicPath(p)).toBe(false);

@@ -1,6 +1,6 @@
 /** Paths anyone may open without signing in. Everything else needs a session. */
-const PUBLIC_EXACT = new Set(["/login", "/api/health", "/favicon.ico"]);
-const PUBLIC_PREFIX = ["/api/auth/", "/_next/"];
+const PUBLIC_EXACT = new Set(["/login", "/api/health", "/favicon.ico", "/api/email-approval"]);
+const PUBLIC_PREFIX = ["/api/auth/", "/_next/", "/a/"];
 
 export function isPublicPath(pathname: string): boolean {
   if (PUBLIC_EXACT.has(pathname)) return true;

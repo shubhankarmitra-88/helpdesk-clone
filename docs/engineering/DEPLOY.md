@@ -23,4 +23,5 @@ The app follows [The Twelve-Factor App](https://12factor.net).
 
 - Notifications are sent by a second process: `npm run worker`. Without it, the bell works and no email leaves.
 - Set `MAILEROO_API_KEY` (a sending key of a domain that you verified in Maileroo) and `MAIL_FROM` (an address on that domain). Set `APP_URL` to the public address: the links in the email use it.
+- Approval emails hold a link that approves without sign-in. Serve the app over HTTPS only, and do not log page addresses that start with `/a/`.
 - The worker tries a failed email again after 1, 5, 30 and 30 minutes. Emails older than 24 hours are not sent.

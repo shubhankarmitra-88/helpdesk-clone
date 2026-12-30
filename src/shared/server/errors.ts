@@ -8,6 +8,7 @@ const STATUS = {
   VERSION_CONFLICT: 409,
   NO_APPROVER: 409, // a request needs approval and nobody can approve it
   IDEMPOTENCY_CONFLICT: 409, // the same Idempotency-Key was used for a different request
+  GONE: 410, // a link that was used or is too old
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_TYPE: 415,
   RATE_LIMITED: 429,
