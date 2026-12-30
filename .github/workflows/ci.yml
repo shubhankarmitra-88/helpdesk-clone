@@ -45,3 +45,14 @@ jobs:
       - run: npm run build
       - run: npm run check:shell
       - run: npm run smoke
+      - run: npm run e2e
+      # Screenshots and a step-by-step trace, to see what the browser saw: npx playwright show-trace trace.zip
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

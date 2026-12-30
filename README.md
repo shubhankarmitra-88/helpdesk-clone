@@ -11,6 +11,7 @@ npm test           # Vitest, Node 24+
 npm run build
 npm run check:shell # the built static shell of each page contains the app frame (run after build)
 npm run smoke      # starts the built app and sends real requests (needs the database; run after build)
+npm run e2e        # the main flow in Chrome (run after build; needs TEST_DATABASE_URL, a database ending in _test)
 npm run check:lock # lockfile works with the newest npm (npm 11 can drop entries that npm 12 needs)
 ```
 

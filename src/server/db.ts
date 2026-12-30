@@ -2,27 +2,29 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { getEnv } from "@/server/env";
 
-export function createDb(connectionString: string | undefined): PrismaClient {
+export function createDb(connectionString: string | undefined, pool: { max?: number } = {}): PrismaClient {
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set. Copy .env.example to .env.local.");
   }
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  // Prisma's default is to give up after 2 s without a free connection, and the user gets an error.
+  // A short wait is better: the database may be busy, or the machine slow.
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString, ...pool }), transactionOptions: { maxWait: 10_000, timeout: 10_000 } });
 }
 
-// One client per process. In development, hot reload re-runs this file but keeps globalThis, so the client lives there.
-// After `prisma generate` the generated client is a NEW class. A client built from the old class would not know the
-// new tables (the cause of "Cannot read properties of undefined (reading 'findMany')" in a running dev server),
-// so the cache remembers which class built the client.
-type CachedDb = { client: PrismaClient; builtFrom: unknown };
-const globalForDb = globalThis as unknown as { __helpdeskDb?: CachedDb };
+// One client for each copy of the generated PrismaClient class, kept on globalThis. There can be more than one copy:
+// - a built app bundles pages and API routes apart, so each has its own class, and they run side by side;
+// - in development, `prisma generate` and hot reload make a NEW class. A client of the old class would not know the
+//   new tables ("Cannot read properties of undefined (reading 'findMany')").
+// A client is never disconnected here: another copy may be using it right now. Idle connections close by themselves.
+const globalForDb = globalThis as unknown as { __helpdeskDbs?: WeakMap<typeof PrismaClient, PrismaClient> };
 
 /** Lazy: the client is created on first use, so importing this file never needs a database. */
 export function getDb(): PrismaClient {
-  const cached = globalForDb.__helpdeskDb;
-  if (cached && cached.builtFrom === PrismaClient) return cached.client;
-
-  if (cached) void cached.client.$disconnect().catch(() => {}); // a newer generated client was loaded: retire the old one
-  const client = createDb(getEnv().DATABASE_URL);
-  globalForDb.__helpdeskDb = { client, builtFrom: PrismaClient };
+  const clients = (globalForDb.__helpdeskDbs ??= new WeakMap());
+  let client = clients.get(PrismaClient);
+  if (!client) {
+    client = createDb(getEnv().DATABASE_URL);
+    clients.set(PrismaClient, client);
+  }
   return client;
 }
