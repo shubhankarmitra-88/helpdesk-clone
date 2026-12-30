@@ -40,6 +40,7 @@ model User {
   comments         Comment[]    @relation("CommentAuthor")
   attachments      Attachment[] @relation("AttachmentUploader")
   notifications    Notification[]
+  approvalLinks    ApprovalLink[]
 
   @@index([managerId])
   @@index([groupId])
@@ -188,6 +189,7 @@ model Ticket {
   comments    Comment[]
   attachments   Attachment[]
   notifications Notification[]
+  approvalLinks ApprovalLink[]
 
   @@unique([requesterId, idempotencyKey])
   @@index([requesterId, createdAt])
@@ -296,4 +298,18 @@ model Notification {
 
   @@index([userId, createdAt])
   @@index([emailDueAt])
+}
+
+/// The "Approve" link of an email: no sign-in, one use, 72 hours. Only the hash of the token is stored.
+model ApprovalLink {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  ticketId   String
+  ticket     Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  approverId String
+  approver   User   @relation(fields: [approverId], references: [id], onDelete: Cascade)
 }

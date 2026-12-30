@@ -54,6 +54,8 @@ export type TimelineEntry = {
   /** Labels of other fields that changed. */
   changed: string[];
   byTeamLead: boolean;
+  /** Approved with the link of an email, without sign-in. */
+  viaEmail?: boolean;
 };
 
 const SENTENCE: Record<AuditEventType, (who: string, e: TimelineEntry, group: string) => string> = {
@@ -82,6 +84,7 @@ export function timelineText(entry: TimelineEntry, group: string): { title: stri
       ...(entry.reason ? [`Reason: ${entry.reason}`] : []),
       ...entry.changes.map((c) => `${capital(c.field)}: ${c.from} → ${c.to}`),
       ...(entry.changed.length > 0 ? [`Changed: ${entry.changed.join(", ")}`] : []),
+      ...(entry.viaEmail ? ["Approved from the link in the email, without sign-in."] : []),
       ...(entry.byTeamLead ? ["The team lead approves this request, because no manager can."] : []),
     ],
   };

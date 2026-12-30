@@ -53,7 +53,7 @@ function changesOf(diff: Record<string, unknown>): TimelineEntry["changes"] {
 }
 
 /** Null when the stored description of the fields is damaged. */
-function fieldsOf(schema: unknown): FieldDef[] | null {
+export function fieldsOf(schema: unknown): FieldDef[] | null {
   try {
     return parseFieldSchema(schema);
   } catch {
@@ -62,7 +62,7 @@ function fieldsOf(schema: unknown): FieldDef[] | null {
 }
 
 // A damaged description of the fields must not hide what the person wrote: it is shown under the stored names.
-function labelled(fields: FieldDef[], extra: Record<string, string>): TicketDetail["fields"] {
+export function labelled(fields: FieldDef[], extra: Record<string, string>): TicketDetail["fields"] {
   const known = fields.filter((f) => Object.hasOwn(extra, f.key));
   const shown = known.map((f) => ({ label: f.label, value: f.type === "select" ? (f.options.find((o) => o.value === extra[f.key])?.label ?? extra[f.key]!) : extra[f.key]! }));
   const names = new Set(known.map((f) => f.key));
@@ -112,6 +112,7 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
       changes: changesOf(diff),
       changed: changedFields(diff.fields),
       byTeamLead: diff.approverSource === "group_lead",
+      viaEmail: diff.via === "email_link" && e.type === "APPROVED",
     };
   });
 

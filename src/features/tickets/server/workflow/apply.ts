@@ -7,6 +7,8 @@ import { planTransition, type TransitionEvent } from "@/features/tickets/server/
 export type ApplyOptions = {
   /** The version the caller last saw. A different current version means someone changed the ticket: VERSION_CONFLICT. */
   expectedVersion?: number;
+  /** How the person acted, when not signed in to the app. Written on each history line. */
+  via?: "email_link";
   /** For tests. */
   now?: Date;
 };
@@ -57,7 +59,7 @@ export async function applyTransition(db: PrismaClient, code: string, event: Tra
           type: line.type,
           fromStatus: line.fromStatus,
           toStatus: line.toStatus,
-          diff: line.diff as Prisma.InputJsonValue | undefined,
+          diff: (options.via ? { ...line.diff, via: options.via } : line.diff) as Prisma.InputJsonValue | undefined,
           createdAt: now,
         },
       });
