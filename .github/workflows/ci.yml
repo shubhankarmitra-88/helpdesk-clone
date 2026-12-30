@@ -54,5 +54,6 @@ jobs:
           path: |
             test-results/
             playwright-report/
+            e2e-server.log
           if-no-files-found: ignore
           retention-days: 7
