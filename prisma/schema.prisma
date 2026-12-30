@@ -37,6 +37,7 @@ model User {
   approvalTickets  Ticket[]     @relation("TicketApprover")
   assignedTickets  Ticket[]     @relation("TicketAssignee")
   auditEvents      AuditEvent[] @relation("AuditActor")
+  comments         Comment[]    @relation("CommentAuthor")
 
   @@index([managerId])
   @@index([groupId])
@@ -182,6 +183,7 @@ model Ticket {
   subCategory   SubCategory? @relation(fields: [subCategoryId], references: [id], onDelete: Restrict)
 
   auditEvents AuditEvent[]
+  comments    Comment[]
 
   @@unique([requesterId, idempotencyKey])
   @@index([requesterId, createdAt])
@@ -211,4 +213,26 @@ model AuditEvent {
   actor    User?   @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([ticketId, seq])
+}
+
+enum CommentVisibility {
+  PUBLIC
+  INTERNAL
+}
+
+/// A comment on a ticket. INTERNAL ones are for the resolver team only. Never hard-deleted (deletedAt).
+model Comment {
+  id         String            @id @default(uuid())
+  body       String
+  visibility CommentVisibility
+  createdAt  DateTime          @default(now())
+  editedAt   DateTime?
+  deletedAt  DateTime?
+
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  authorId String
+  author   User   @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
 }

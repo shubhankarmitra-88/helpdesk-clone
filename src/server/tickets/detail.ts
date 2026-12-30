@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TimelineEntry } from "@/lib/ticket-view";
+import { listComments, type CommentDto } from "@/server/comments/service";
 import { can, isAssignable, type PolicyUser } from "@/server/auth/policy";
 import { parseFieldSchema, type FieldDef } from "@/server/catalog/field-schema";
 import type { TicketDto } from "@/server/tickets/dto";
@@ -25,6 +26,10 @@ export type TicketDetail = {
   canClose: boolean;
   /** The people a lead can give the request to. Empty for everyone else. */
   assignees: { id: string; name: string }[];
+  /** Only the comments the viewer may read. */
+  comments: CommentDto[];
+  canComment: boolean;
+  canCommentInternal: boolean;
   /** The list the viewer most likely came from. */
   backTo: "/" | "/approvals" | "/queue";
 };
@@ -115,6 +120,9 @@ export async function loadTicketDetail(db: PrismaClient, actor: PolicyUser, code
 
   return {
     ticket,
+    comments: await listComments(db, actor, code),
+    canComment: can(actor, "comment:create_public", policyTicket),
+    canCommentInternal: can(actor, "comment:create_internal", policyTicket),
     fields: labelled(defs ?? [], ticket.extra),
     fieldDefs: defs ?? [],
     canEdit: defs !== null && may("edit"),

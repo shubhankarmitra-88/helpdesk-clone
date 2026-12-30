@@ -12,7 +12,7 @@ type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 export function createChangeSender(fetcher: Fetcher = (url, init) => fetch(url, init)) {
   let busy = false;
 
-  return async (method: "POST" | "PATCH", url: string, body: Record<string, unknown>): Promise<ChangeResult> => {
+  return async (method: "POST" | "PATCH" | "DELETE", url: string, body: Record<string, unknown>): Promise<ChangeResult> => {
     if (busy) return { kind: "busy" };
     busy = true;
     try {
